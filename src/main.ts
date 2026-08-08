@@ -1,0 +1,82 @@
+import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { existsSync, mkdirSync } from 'fs';
+import { resolve } from 'path';
+import { AppModule } from './app.module';
+import { AppLoggerService } from './common/logger/app-logger.service';
+
+async function bootstrap() {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
+
+  const configService = app.get(ConfigService);
+  const logger = await app.resolve(AppLoggerService);
+  logger.setContext('Bootstrap');
+  app.useLogger(logger);
+
+  const apiPrefix = configService.getOrThrow<string>('apiPrefix');
+  const port = configService.getOrThrow<number>('port');
+  const swaggerEnabled = configService.get<boolean>('swagger.enabled') ?? true;
+
+  const uploadDir = resolve(
+    process.cwd(),
+    configService.get<string>('upload.dir') ?? 'uploads',
+  );
+  const uploadPublicPath = (
+    configService.get<string>('upload.publicPath') ?? '/uploads'
+  ).replace(/\/$/, '');
+
+  if (!existsSync(uploadDir)) {
+    mkdirSync(uploadDir, { recursive: true });
+  }
+
+  app.useStaticAssets(uploadDir, {
+    prefix: `${uploadPublicPath}/`,
+  });
+
+  app.setGlobalPrefix(apiPrefix);
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
+    }),
+  );
+
+  app.enableShutdownHooks();
+
+  if (swaggerEnabled) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle(configService.getOrThrow<string>('swagger.title'))
+      .setDescription(configService.getOrThrow<string>('swagger.description'))
+      .setVersion(configService.getOrThrow<string>('swagger.version'))
+      .addBearerAuth()
+      .build();
+
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    const swaggerPath = configService.getOrThrow<string>('swagger.path');
+    SwaggerModule.setup(swaggerPath, app, document, {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    });
+
+    logger.log(`Swagger docs available at /${swaggerPath}`);
+  }
+
+  await app.listen(port);
+  logger.log(`Application running on http://localhost:${port}/${apiPrefix}`);
+  logger.log(
+    `Uploaded files served at http://localhost:${port}${uploadPublicPath}`,
+  );
+}
+
+void bootstrap();
