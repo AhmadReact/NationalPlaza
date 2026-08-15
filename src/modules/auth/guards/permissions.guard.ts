@@ -8,7 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { Permission } from '../../../generated/prisma/client';
 import { PERMISSIONS_KEY } from '../decorators/permissions.decorator';
 import { AuthenticatedUser } from '../interfaces/jwt-payload.interface';
-import { roleHasAllPermissions } from '../rbac/role-permissions';
+import { hasAllPermissions } from '../rbac/role-permissions';
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -28,7 +28,7 @@ export class PermissionsGuard implements CanActivate {
       .getRequest<{ user?: AuthenticatedUser }>();
     const user = request.user;
 
-    if (!user || !roleHasAllPermissions(user.role, requiredPermissions)) {
+    if (!user || !hasAllPermissions(user.permissions, requiredPermissions)) {
       throw new ForbiddenException('Insufficient permissions');
     }
 

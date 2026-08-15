@@ -1,16 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayUnique,
+  IsArray,
   IsEmail,
   IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUrl,
+  IsUUID,
   Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { Role, UserStatus } from '../../../generated/prisma/client';
+import { Permission, UserStatus } from '../../../generated/prisma/client';
 
 export class CreateUserDto {
   @ApiProperty({ example: 'Jane' })
@@ -51,13 +54,27 @@ export class CreateUserDto {
   @MaxLength(500)
   avatar?: string;
 
-  @ApiPropertyOptional({ enum: Role, default: Role.CUSTOMER })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Role id. Defaults to the system customer role.',
+  })
   @IsOptional()
-  @IsEnum(Role)
-  role?: Role;
+  @IsUUID()
+  roleId?: string;
 
   @ApiPropertyOptional({ enum: UserStatus, default: UserStatus.ACTIVE })
   @IsOptional()
   @IsEnum(UserStatus)
   status?: UserStatus;
+
+  @ApiPropertyOptional({
+    enum: Permission,
+    isArray: true,
+    description: 'Extra permissions granted beyond the role',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsEnum(Permission, { each: true })
+  extraPermissions?: Permission[];
 }

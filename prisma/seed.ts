@@ -1,221 +1,179 @@
 import 'dotenv/config';
 
 import * as bcrypt from 'bcrypt';
-
 import { PrismaPg } from '@prisma/adapter-pg';
-
+import { PrismaClient, UserStatus } from '../src/generated/prisma/client';
 import {
-
-  PrismaClient,
-
-  Role,
-
-  UserStatus,
-
-} from '../src/generated/prisma/client';
-
-import { ROLE_PERMISSIONS } from '../src/modules/auth/rbac/role-permissions';
-
-
+  SYSTEM_ROLE,
+  SYSTEM_ROLE_DEFAULT_PERMISSIONS,
+} from '../src/modules/auth/rbac/role-permissions';
 
 const rawUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 
-
-
 if (!rawUrl) {
-
   throw new Error(
-
     'Missing DIRECT_URL (or DATABASE_URL). Set Supabase connection strings in .env',
-
   );
-
 }
-
-
-
-// Strip sslmode so pg uses the explicit ssl option below (Supabase pooler cert chain)
 
 const connectionString = rawUrl
-
   .replace(/[?&]sslmode=[^&]*/g, '')
-
   .replace(/\?&/, '?')
-
   .replace(/\?$/, '');
 
-
-
 const adapter = new PrismaPg({
-
   connectionString,
-
   ssl: { rejectUnauthorized: false },
-
 });
-
 const prisma = new PrismaClient({ adapter });
 
-
-
-const seedUsers: Array<{
-
-  email: string;
-
-  firstName: string;
-
-  lastName: string;
-
-  role: Role;
-
-  password: string;
-
+const systemRoles: Array<{
+  slug: string;
+  name: string;
+  description: string;
+  isDefault: boolean;
 }> = [
-
   {
-
-    email: 'admin@example.com',
-
-    firstName: 'Admin',
-
-    lastName: 'User',
-
-    role: Role.ADMIN,
-
-    password: 'Admin123!',
-
+    slug: SYSTEM_ROLE.ADMIN,
+    name: 'Admin',
+    description: 'Full access to all resources',
+    isDefault: false,
   },
-
   {
-
-    email: 'manager@example.com',
-
-    firstName: 'Manager',
-
-    lastName: 'User',
-
-    role: Role.MANAGER,
-
-    password: 'Manager123!',
-
+    slug: SYSTEM_ROLE.MANAGER,
+    name: 'Manager',
+    description: 'Store operations without user management',
+    isDefault: false,
   },
-
   {
-
-    email: 'sales@example.com',
-
-    firstName: 'Sales',
-
-    lastName: 'User',
-
-    role: Role.SALES,
-
-    password: 'Sales123!',
-
+    slug: SYSTEM_ROLE.SALES,
+    name: 'Sales',
+    description: 'Catalog, orders, coupons, and inventory',
+    isDefault: false,
   },
-
   {
-
-    email: 'customer@example.com',
-
-    firstName: 'Customer',
-
-    lastName: 'User',
-
-    role: Role.CUSTOMER,
-
-    password: 'Customer123!',
-
+    slug: SYSTEM_ROLE.CUSTOMER,
+    name: 'Customer',
+    description: 'Storefront customer',
+    isDefault: true,
   },
-
 ];
 
-
+const seedUsers: Array<{
+  email: string;
+  firstName: string;
+  lastName: string;
+  roleSlug: string;
+  password: string;
+}> = [
+  {
+    email: 'admin@example.com',
+    firstName: 'Admin',
+    lastName: 'User',
+    roleSlug: SYSTEM_ROLE.ADMIN,
+    password: 'Admin123!',
+  },
+  {
+    email: 'manager@example.com',
+    firstName: 'Manager',
+    lastName: 'User',
+    roleSlug: SYSTEM_ROLE.MANAGER,
+    password: 'Manager123!',
+  },
+  {
+    email: 'sales@example.com',
+    firstName: 'Sales',
+    lastName: 'User',
+    roleSlug: SYSTEM_ROLE.SALES,
+    password: 'Sales123!',
+  },
+  {
+    email: 'customer@example.com',
+    firstName: 'Customer',
+    lastName: 'User',
+    roleSlug: SYSTEM_ROLE.CUSTOMER,
+    password: 'Customer123!',
+  },
+];
 
 async function main(): Promise<void> {
+  const rolesBySlug = new Map<string, { id: string; slug: string }>();
 
-  for (const seed of seedUsers) {
+  for (const seed of systemRoles) {
+    const permissions =
+      SYSTEM_ROLE_DEFAULT_PERMISSIONS[
+        seed.slug as keyof typeof SYSTEM_ROLE_DEFAULT_PERMISSIONS
+      ];
 
-    const passwordHash = await bcrypt.hash(seed.password, 12);
-
-    const user = await prisma.user.upsert({
-
-      where: { email: seed.email },
-
+    const role = await prisma.role.upsert({
+      where: { slug: seed.slug },
       update: {
-
-        role: seed.role,
-
-        status: UserStatus.ACTIVE,
-
-        isEmailVerified: true,
-
-        passwordHash,
-
+        name: seed.name,
+        description: seed.description,
+        isSystem: true,
+        isDefault: seed.isDefault,
       },
-
       create: {
-
-        email: seed.email,
-
-        passwordHash,
-
-        firstName: seed.firstName,
-
-        lastName: seed.lastName,
-
-        role: seed.role,
-
-        status: UserStatus.ACTIVE,
-
-        isEmailVerified: true,
-
+        slug: seed.slug,
+        name: seed.name,
+        description: seed.description,
+        isSystem: true,
+        isDefault: seed.isDefault,
       },
-
     });
 
+    await prisma.rolePermission.deleteMany({ where: { roleId: role.id } });
+    await prisma.rolePermission.createMany({
+      data: permissions.map((permission) => ({
+        roleId: role.id,
+        permission,
+      })),
+    });
 
+    rolesBySlug.set(role.slug, role);
+    console.log(`  ${role.slug}: ${permissions.join(', ')}`);
+  }
 
-    const permissions = ROLE_PERMISSIONS[user.role].join(', ');
+  console.log('\nSeeding users:');
+
+  for (const seed of seedUsers) {
+    const role = rolesBySlug.get(seed.roleSlug);
+    if (!role) {
+      throw new Error(`Missing system role ${seed.roleSlug}`);
+    }
+
+    const passwordHash = await bcrypt.hash(seed.password, 12);
+    const user = await prisma.user.upsert({
+      where: { email: seed.email },
+      update: {
+        roleId: role.id,
+        status: UserStatus.ACTIVE,
+        isEmailVerified: true,
+        passwordHash,
+      },
+      create: {
+        email: seed.email,
+        passwordHash,
+        firstName: seed.firstName,
+        lastName: seed.lastName,
+        roleId: role.id,
+        status: UserStatus.ACTIVE,
+        isEmailVerified: true,
+      },
+    });
 
     console.log(
-
-      `Seeded ${user.role}: ${user.email} (password: ${seed.password}) → [${permissions}]`,
-
+      `Seeded ${seed.roleSlug}: ${user.email} (password: ${seed.password})`,
     );
-
   }
-
-
-
-  console.log('\nRBAC matrix:');
-
-  for (const role of Object.values(Role)) {
-
-    console.log(`  ${role}: ${ROLE_PERMISSIONS[role].join(', ')}`);
-
-  }
-
 }
 
-
-
 main()
-
   .then(async () => {
-
     await prisma.$disconnect();
-
   })
-
   .catch(async (error: unknown) => {
-
     console.error('Seed failed:', error);
-
     await prisma.$disconnect();
-
     process.exit(1);
-
   });
-
-

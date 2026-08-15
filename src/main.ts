@@ -40,6 +40,16 @@ async function bootstrap() {
 
   app.setGlobalPrefix(apiPrefix);
 
+  const corsOrigins = configService.get<string[]>('corsOrigins') ?? [
+    'http://localhost:3001',
+  ];
+  app.enableCors({
+    origin: corsOrigins,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

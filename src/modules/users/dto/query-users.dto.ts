@@ -5,10 +5,11 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
-import { Role, UserStatus } from '../../../generated/prisma/client';
+import { UserStatus } from '../../../generated/prisma/client';
 
 export class QueryUsersDto {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
@@ -31,10 +32,15 @@ export class QueryUsersDto {
   @IsString()
   search?: string;
 
-  @ApiPropertyOptional({ enum: Role })
+  @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsEnum(Role)
-  role?: Role;
+  @IsUUID()
+  roleId?: string;
+
+  @ApiPropertyOptional({ example: 'SALES', description: 'Filter by role slug' })
+  @IsOptional()
+  @IsString()
+  role?: string;
 
   @ApiPropertyOptional({ enum: UserStatus })
   @IsOptional()

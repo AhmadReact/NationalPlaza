@@ -44,6 +44,10 @@ class EnvironmentVariables {
   APP_URL?: string;
 
   @IsString()
+  @IsOptional()
+  CORS_ORIGINS?: string;
+
+  @IsString()
   @IsNotEmpty()
   JWT_ACCESS_SECRET!: string;
 
@@ -112,6 +116,134 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   UPLOAD_PUBLIC_PATH?: string;
+
+  @IsString()
+  @IsOptional()
+  SUPABASE_URL?: string;
+
+  @IsString()
+  @IsOptional()
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  SUPABASE_STORAGE_BUCKET?: string;
+
+  @IsOptional()
+  CHECKOUT_TAX_RATE?: number;
+
+  @IsString()
+  @IsOptional()
+  INVOICE_COMPANY_NAME?: string;
+
+  @IsString()
+  @IsOptional()
+  INVOICE_COMPANY_ADDRESS?: string;
+
+  @IsString()
+  @IsOptional()
+  INVOICE_COMPANY_CITY?: string;
+
+  @IsString()
+  @IsOptional()
+  INVOICE_COMPANY_COUNTRY?: string;
+
+  @IsString()
+  @IsOptional()
+  INVOICE_COMPANY_EMAIL?: string;
+
+  @IsString()
+  @IsOptional()
+  INVOICE_COMPANY_PHONE?: string;
+
+  @IsString()
+  @IsOptional()
+  INVOICE_COMPANY_TAX_ID?: string;
+
+  @IsString()
+  @IsOptional()
+  TWILIO_ACCOUNT_SID?: string;
+
+  @IsString()
+  @IsOptional()
+  TWILIO_AUTH_TOKEN?: string;
+
+  @IsString()
+  @IsOptional()
+  TWILIO_FROM_NUMBER?: string;
+
+  @IsString()
+  @IsOptional()
+  FCM_SERVER_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_ACCESS_TOKEN?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_PHONE_NUMBER_ID?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_BUSINESS_ACCOUNT_ID?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_API_VERSION?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_API_URL?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_TEMPLATE_LANGUAGE?: string;
+
+  @IsOptional()
+  WHATSAPP_REQUEST_TIMEOUT_MS?: number;
+
+  @IsOptional()
+  WHATSAPP_MAX_RETRIES?: number;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_ORDER_CONFIRMATION_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_ORDER_STATUS_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_SHIPMENT_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_DELIVERED_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_CANCELLED_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_TEST_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
+  OPENAI_API_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  OPENAI_MODEL?: string;
+
+  @IsOptional()
+  OPENAI_HISTORY_LIMIT?: number;
+
+  @IsString()
+  @IsOptional()
+  OPENAI_SYSTEM_PROMPT?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

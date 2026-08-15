@@ -10,18 +10,21 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/svg+xml',
 ]);
 
-export function createImageUploadOptions(maxFileSizeBytes: number): MulterOptions {
+export function createImageUploadOptions(
+  maxFileSizeBytes: number,
+  maxFiles = 1,
+): MulterOptions {
   return {
     storage: memoryStorage(),
     limits: {
       fileSize: maxFileSizeBytes,
-      files: 1,
+      files: maxFiles,
     },
     fileFilter: (_req, file, callback) => {
       if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
         callback(
           new BadRequestException(
-            'Logo must be an image (jpeg, png, webp, gif, or svg)',
+            'File must be an image (jpeg, png, webp, gif, or svg)',
           ),
           false,
         );

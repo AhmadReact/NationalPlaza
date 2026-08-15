@@ -9,15 +9,16 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import { ApiResponse } from '../../common/response/api-response.helper';
-import { Role, User, UserStatus } from '../../generated/prisma/client';
+import { User, UserStatus } from '../../generated/prisma/client';
 import { MailService } from '../mail/mail.service';
-import { UserRepository } from '../users/repositories/user.repository';
+import { CartService } from '../cart/cart.service';
+import { RoleRepository } from '../roles/repositories/role.repository';
+import { UserRepository, UserWithRbac } from '../users/repositories/user.repository';
+import { UsersService } from '../users/users.service';
 import {
   AuthResponseDto,
   AuthTokensDto,
-  UserResponseDto,
 } from './dto/auth-response.dto';
-import { getPermissionsForRole } from './rbac/role-permissions';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -29,10 +30,13 @@ import { RefreshTokenRepository } from './repositories/refresh-token.repository'
 export class AuthService {
   constructor(
     private readonly userRepository: UserRepository,
+    private readonly roleRepository: RoleRepository,
+    private readonly usersService: UsersService,
     private readonly refreshTokenRepository: RefreshTokenRepository,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly mailService: MailService,
+    private readonly cartService: CartService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -51,13 +55,18 @@ export class AuthService {
       ),
     );
 
+    const defaultRole = await this.roleRepository.findDefault();
+    if (!defaultRole) {
+      throw new BadRequestException('Default role is not configured');
+    }
+
     const user = await this.userRepository.create({
       email,
       passwordHash,
       firstName: dto.firstName.trim(),
       lastName: dto.lastName.trim(),
       phone: dto.phone?.trim() || null,
-      role: Role.CUSTOMER,
+      role: { connect: { id: defaultRole.id } },
       status: UserStatus.ACTIVE,
       emailVerificationToken: this.hashToken(emailVerificationToken),
       emailVerificationExpires,
@@ -69,6 +78,7 @@ export class AuthService {
     );
 
     const tokens = await this.issueTokens(user);
+    await this.cartService.mergeGuestCartQuietly(user.id, dto.guestToken);
 
     return ApiResponse.created(
       this.toAuthResponse(user, tokens),
@@ -90,6 +100,7 @@ export class AuthService {
     }
 
     const tokens = await this.issueTokens(user);
+    await this.cartService.mergeGuestCartQuietly(user.id, dto.guestToken);
 
     return ApiResponse.success(
       this.toAuthResponse(user, tokens),
@@ -241,11 +252,11 @@ export class AuthService {
     return ApiResponse.success(this.toUserResponse(user), 'Profile fetched');
   }
 
-  private async issueTokens(user: User): Promise<AuthTokensDto> {
+  private async issueTokens(user: UserWithRbac): Promise<AuthTokensDto> {
     const payload: JwtPayload = {
       sub: user.id,
       email: user.email,
-      role: user.role,
+      role: user.role.slug,
     };
 
     const accessExpiresIn = this.configService.getOrThrow<string>(
@@ -342,24 +353,11 @@ export class AuthService {
     return user.status === UserStatus.ACTIVE && user.deletedAt === null;
   }
 
-  private toUserResponse(user: User): UserResponseDto {
-    return {
-      id: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      phone: user.phone,
-      avatar: user.avatar,
-      role: user.role,
-      permissions: getPermissionsForRole(user.role),
-      status: user.status,
-      isEmailVerified: user.isEmailVerified,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    };
+  private toUserResponse(user: UserWithRbac) {
+    return this.usersService.toUserResponse(user);
   }
 
-  private toAuthResponse(user: User, tokens: AuthTokensDto): AuthResponseDto {
+  private toAuthResponse(user: UserWithRbac, tokens: AuthTokensDto): AuthResponseDto {
     return {
       user: this.toUserResponse(user),
       tokens,

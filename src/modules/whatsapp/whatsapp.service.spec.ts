@@ -1,0 +1,335 @@
+import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  OrderStatus,
+  WhatsAppEventType,
+  WhatsAppNotificationStatus,
+} from '../../generated/prisma/client';
+import { OrderNotificationPayload } from '../orders/events/order.events';
+import { WhatsAppNotificationRepository } from './repositories/whatsapp-notification.repository';
+import { WhatsAppMetaClient } from './whatsapp-meta.client';
+import { WhatsAppService } from './whatsapp.service';
+
+const ACCESS_TOKEN = 'EAAG-super-secret-access-token';
+
+function makeOrder(
+  overrides: Partial<OrderNotificationPayload> = {},
+): OrderNotificationPayload {
+  return {
+    id: '11111111-1111-1111-1111-111111111111',
+    orderNumber: 'ORD-ABC123',
+    status: OrderStatus.PENDING,
+    total: '15000',
+    createdAt: new Date('2026-08-14T10:00:00.000Z'),
+    userId: '22222222-2222-2222-2222-222222222222',
+    guestPhone: null,
+    shippingFullName: 'Ali Khan',
+    shippingPhone: '03001234567',
+    billingPhone: null,
+    deliveryMethodName: 'Leopards',
+    courier: null,
+    trackingNumber: null,
+    trackingUrl: null,
+    ...overrides,
+  };
+}
+
+describe('WhatsAppService', () => {
+  let service: WhatsAppService;
+  let repository: jest.Mocked<WhatsAppNotificationRepository>;
+  let metaClient: jest.Mocked<WhatsAppMetaClient>;
+  let logs: string[];
+
+  const config: Record<string, string> = {
+    'whatsapp.accessToken': ACCESS_TOKEN,
+    'whatsapp.phoneNumberId': '1234567890',
+    'whatsapp.businessAccountId': 'waba-1',
+    'whatsapp.templateLanguage': 'en_US',
+    'whatsapp.templates.orderConfirmation': 'order_confirmation',
+    'whatsapp.templates.orderStatus': 'order_status_update',
+    'whatsapp.templates.shipment': 'order_shipped',
+    'whatsapp.templates.delivered': 'order_delivered',
+    'whatsapp.templates.cancelled': 'order_cancelled',
+    'whatsapp.testTemplate': 'hello_world',
+  };
+
+  beforeEach(() => {
+    logs = [];
+    jest.spyOn(Logger.prototype, 'log').mockImplementation((message) => {
+      logs.push(String(message));
+    });
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation((message) => {
+      logs.push(String(message));
+    });
+    jest.spyOn(Logger.prototype, 'error').mockImplementation((message) => {
+      logs.push(String(message));
+    });
+
+    repository = {
+      findById: jest.fn(),
+      findByOrderAndEvent: jest.fn().mockResolvedValue(null),
+      createPending: jest.fn().mockImplementation((data) => ({
+        id: 'notif-1',
+        orderId: data.orderId,
+        eventType: data.eventType,
+        templateName: data.templateName,
+        status: WhatsAppNotificationStatus.PENDING,
+        attempts: 1,
+      })),
+      markPendingRetry: jest.fn(),
+      markSent: jest.fn(),
+      markFailed: jest.fn(),
+      findUserPhone: jest.fn(),
+      findOrderPayload: jest.fn(),
+      findPaginated: jest.fn(),
+      isUniqueConstraintError: jest.fn().mockReturnValue(false),
+    } as unknown as jest.Mocked<WhatsAppNotificationRepository>;
+
+    metaClient = {
+      buildTextMessage: jest.fn().mockImplementation((to, body) => ({
+        messaging_product: 'whatsapp',
+        to,
+        type: 'text',
+        text: { body },
+      })),
+      buildTemplateMessage: jest
+        .fn()
+        .mockImplementation((to, name, language, parameters) => ({
+          messaging_product: 'whatsapp',
+          to,
+          type: 'template',
+          template: {
+            name,
+            language: { code: language },
+            components: [
+              {
+                type: 'body',
+                parameters: parameters.map((text: string) => ({
+                  type: 'text',
+                  text,
+                })),
+              },
+            ],
+          },
+        })),
+      sendMessage: jest.fn().mockResolvedValue({
+        success: true,
+        messageId: 'wamid.test-1',
+        retryable: false,
+      }),
+    } as unknown as jest.Mocked<WhatsAppMetaClient>;
+
+    service = new WhatsAppService(
+      { get: (key: string) => config[key] } as unknown as ConfigService,
+      repository,
+      metaClient,
+    );
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('reports configuration without exposing the access token', () => {
+    const health = service.getHealth();
+    expect(health).toEqual({
+      configured: true,
+      phoneNumberIdConfigured: true,
+      businessAccountIdConfigured: true,
+    });
+    expect(JSON.stringify(health)).not.toContain(ACCESS_TOKEN);
+  });
+
+  it('sends an order confirmation template after a successful order', async () => {
+    await service.sendOrderConfirmation(makeOrder());
+
+    expect(repository.createPending).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: WhatsAppEventType.ORDER_CONFIRMATION,
+        phoneNumber: '923001234567',
+        templateName: 'order_confirmation',
+      }),
+    );
+    expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
+      '923001234567',
+      'order_confirmation',
+      'en_US',
+      ['Ali Khan', 'ORD-ABC123', '2026-08-17'],
+    );
+    expect(repository.markSent).toHaveBeenCalledWith('notif-1', 'wamid.test-1');
+  });
+
+  it('sends shipped, delivered, and cancelled templates for matching statuses', async () => {
+    await service.sendOrderStatusUpdate(
+      makeOrder({
+        status: OrderStatus.SHIPPED,
+        courier: 'Leopards',
+        trackingNumber: '123456789',
+        trackingUrl: 'https://track.example.com/123456789',
+      }),
+      OrderStatus.PACKED,
+      OrderStatus.SHIPPED,
+    );
+    expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
+      '923001234567',
+      'order_shipped',
+      'en_US',
+      [
+        'Ali Khan',
+        'ORD-ABC123',
+        'Leopards',
+        '123456789 | https://track.example.com/123456789',
+      ],
+    );
+
+    await service.sendOrderStatusUpdate(
+      makeOrder({ status: OrderStatus.DELIVERED }),
+      OrderStatus.SHIPPED,
+      OrderStatus.DELIVERED,
+    );
+    expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
+      '923001234567',
+      'order_delivered',
+      'en_US',
+      ['Ali Khan', 'ORD-ABC123'],
+    );
+
+    await service.sendOrderStatusUpdate(
+      makeOrder({ status: OrderStatus.CANCELLED }),
+      OrderStatus.PENDING,
+      OrderStatus.CANCELLED,
+    );
+    expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
+      '923001234567',
+      'order_cancelled',
+      'en_US',
+      ['Ali Khan', 'ORD-ABC123', 'CANCELLED'],
+    );
+  });
+
+  it('does not send a cancellation when the status did not change', async () => {
+    await service.handleStatusChanged({
+      order: makeOrder({ status: OrderStatus.CANCELLED }),
+      oldStatus: OrderStatus.CANCELLED,
+      newStatus: OrderStatus.CANCELLED,
+    });
+
+    expect(repository.createPending).not.toHaveBeenCalled();
+    expect(metaClient.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('prevents duplicate notifications when one was already sent', async () => {
+    repository.findByOrderAndEvent.mockResolvedValue({
+      id: 'notif-1',
+      status: WhatsAppNotificationStatus.SENT,
+      eventType: WhatsAppEventType.ORDER_CONFIRMATION,
+      orderId: makeOrder().id,
+      attempts: 1,
+      updatedAt: new Date(),
+    } as never);
+
+    await service.sendOrderConfirmation(makeOrder());
+
+    expect(metaClient.sendMessage).not.toHaveBeenCalled();
+    expect(repository.createPending).not.toHaveBeenCalled();
+    expect(repository.markSent).not.toHaveBeenCalled();
+  });
+
+  it('logs a Meta failure and marks the notification FAILED', async () => {
+    metaClient.sendMessage.mockResolvedValue({
+      success: false,
+      retryable: false,
+      statusCode: 400,
+      error: 'Template not found',
+    });
+
+    await service.sendOrderConfirmation(makeOrder());
+
+    expect(repository.markFailed).toHaveBeenCalledWith(
+      'notif-1',
+      'Template not found',
+    );
+    expect(repository.markSent).not.toHaveBeenCalled();
+  });
+
+  it('never writes the access token into logs', async () => {
+    metaClient.sendMessage.mockResolvedValue({
+      success: false,
+      retryable: false,
+      error: `Unauthorized Bearer ${ACCESS_TOKEN}`,
+    });
+
+    await service.sendOrderConfirmation(makeOrder());
+
+    const joined = logs.join('\n');
+    expect(joined).not.toContain(ACCESS_TOKEN);
+    expect(joined).toContain('[REDACTED]');
+  });
+
+  it('lists notification history without exposing the access token', async () => {
+    repository.findPaginated.mockResolvedValue({
+      items: [
+        {
+          id: 'notif-1',
+          orderId: makeOrder().id,
+          customerId: makeOrder().userId,
+          phoneNumber: '923001234567',
+          eventType: WhatsAppEventType.ORDER_CONFIRMATION,
+          templateName: 'order_confirmation',
+          status: WhatsAppNotificationStatus.FAILED,
+          messageId: null,
+          errorMessage: 'Template not found',
+          attempts: 1,
+          sentAt: null,
+          createdAt: new Date('2026-08-14T10:00:00.000Z'),
+          updatedAt: new Date('2026-08-14T10:00:00.000Z'),
+          order: { orderNumber: 'ORD-ABC123' },
+        },
+      ],
+      total: 1,
+    } as never);
+
+    const result = await service.listNotifications({ page: 1, limit: 20 });
+
+    expect(repository.findPaginated).toHaveBeenCalledWith({
+      page: 1,
+      limit: 20,
+      status: undefined,
+      eventType: undefined,
+      orderId: undefined,
+      search: undefined,
+    });
+    expect(result.data).toEqual([
+      expect.objectContaining({
+        id: 'notif-1',
+        orderNumber: 'ORD-ABC123',
+        eventType: WhatsAppEventType.ORDER_CONFIRMATION,
+        status: WhatsAppNotificationStatus.FAILED,
+        phoneNumber: '923001234567',
+      }),
+    ]);
+    expect(JSON.stringify(result)).not.toContain(ACCESS_TOKEN);
+  });
+
+  it('sends hello_world template for the default admin test', async () => {
+    const result = await service.sendTestMessage({
+      phoneNumber: '03001234567',
+    });
+
+    expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
+      '923001234567',
+      'hello_world',
+      'en_US',
+      [],
+    );
+    expect(result.data).toEqual(
+      expect.objectContaining({
+        to: '923001234567',
+        type: 'template',
+        templateName: 'hello_world',
+        status: 'ACCEPTED',
+        messageId: 'wamid.test-1',
+      }),
+    );
+  });
+});

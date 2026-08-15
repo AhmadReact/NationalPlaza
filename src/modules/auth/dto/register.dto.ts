@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   MinLength,
@@ -41,4 +42,13 @@ export class RegisterDto {
     message: 'phone must be a valid phone number',
   })
   phone?: string;
+
+  @ApiPropertyOptional({
+    example: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+    description:
+      'Guest cart token to merge into the new customer cart after registration',
+  })
+  @IsOptional()
+  @IsUUID()
+  guestToken?: string;
 }

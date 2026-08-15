@@ -16,9 +16,9 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role } from '../../generated/prisma/client';
+import { Permission } from '../../generated/prisma/client';
 import { Public } from '../auth/decorators/public.decorator';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { Permissions } from '../auth/decorators/permissions.decorator';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { QueryCategoriesDto } from './dto/query-categories.dto';
@@ -31,7 +31,7 @@ export class CategoriesController {
 
   @Post()
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @ApiOperation({ summary: 'Create a category' })
   create(@Body() dto: CreateCategoryDto) {
     return this.categoriesService.create(dto);
@@ -67,7 +67,7 @@ export class CategoriesController {
 
   @Patch(':id')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @ApiOperation({ summary: 'Update a category' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -78,7 +78,7 @@ export class CategoriesController {
 
   @Delete(':id')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Soft delete a category' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
@@ -87,7 +87,7 @@ export class CategoriesController {
 
   @Post(':id/restore')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER)
+  @Permissions(Permission.PRODUCTS)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Restore a soft-deleted category' })
   restore(@Param('id', ParseUUIDPipe) id: string) {

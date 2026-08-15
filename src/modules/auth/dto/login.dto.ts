@@ -1,5 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MinLength,
+} from 'class-validator';
 
 export class LoginDto {
   @ApiProperty({ example: 'jane@example.com' })
@@ -12,4 +19,12 @@ export class LoginDto {
   @IsNotEmpty()
   @MinLength(8)
   password!: string;
+
+  @ApiPropertyOptional({
+    example: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+    description: 'Guest cart token to merge into the customer cart after login',
+  })
+  @IsOptional()
+  @IsUUID()
+  guestToken?: string;
 }

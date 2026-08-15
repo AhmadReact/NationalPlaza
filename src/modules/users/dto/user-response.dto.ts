@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Permission, Role, UserStatus } from '../../../generated/prisma/client';
+import { Permission, UserStatus } from '../../../generated/prisma/client';
 
 export class UserResponseDto {
   @ApiProperty()
@@ -20,10 +20,26 @@ export class UserResponseDto {
   @ApiPropertyOptional()
   avatar?: string | null;
 
-  @ApiProperty({ enum: Role })
-  role!: Role;
+  @ApiProperty({ example: 'SALES', description: 'Role slug' })
+  role!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  roleId!: string;
+
+  @ApiProperty()
+  roleName!: string;
 
   @ApiProperty({ enum: Permission, isArray: true })
+  rolePermissions!: Permission[];
+
+  @ApiProperty({ enum: Permission, isArray: true })
+  extraPermissions!: Permission[];
+
+  @ApiProperty({
+    enum: Permission,
+    isArray: true,
+    description: 'Effective permissions (role + extras)',
+  })
   permissions!: Permission[];
 
   @ApiProperty({ enum: UserStatus })

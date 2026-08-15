@@ -1,0 +1,348 @@
+# WhatsApp Cloud API (Meta)
+
+Server-side order notifications via the official **Meta WhatsApp Cloud API**. Credentials stay on this NestJS backend and are never sent to the frontend.
+
+There is no queue in this project (no Redis/BullMQ). Order events are emitted with NestJS `EventEmitter` after the database transaction commits, then handled asynchronously so checkout is not blocked on Meta.
+
+---
+
+## 1. Required environment variables
+
+Add these to the **backend** `.env` only. Do not put them in Next.js or any browser bundle. `.env.example` has placeholders — never commit a real access token.
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `WHATSAPP_ACCESS_TOKEN` | yes (to send) | — | Meta permanent or temporary access token |
+| `WHATSAPP_PHONE_NUMBER_ID` | yes (to send) | — | Phone number ID from WhatsApp Manager |
+| `WHATSAPP_BUSINESS_ACCOUNT_ID` | recommended | — | WhatsApp Business Account ID |
+| `WHATSAPP_API_VERSION` | no | `v21.0` | Graph API version |
+| `WHATSAPP_API_URL` | no | `https://graph.facebook.com` | Graph API host |
+| `WHATSAPP_TEMPLATE_LANGUAGE` | no | `en_US` | Must match the approved template language |
+| `WHATSAPP_REQUEST_TIMEOUT_MS` | no | `10000` | HTTP timeout |
+| `WHATSAPP_MAX_RETRIES` | no | `3` | In-request retries for 429/5xx/timeouts |
+| `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` | yes (for confirmations) | — | Template name |
+| `WHATSAPP_ORDER_STATUS_TEMPLATE` | yes (for PAID/PACKED/RETURNED) | — | Template name |
+| `WHATSAPP_SHIPMENT_TEMPLATE` | yes (for SHIPPED) | — | Template name |
+| `WHATSAPP_DELIVERED_TEMPLATE` | yes (for DELIVERED) | — | Template name |
+| `WHATSAPP_CANCELLED_TEMPLATE` | yes (for CANCELLED) | — | Template name |
+
+If the token or phone number ID is missing, order creation still succeeds and WhatsApp is skipped with a server warning.
+
+---
+
+## 2. Configure Meta WhatsApp Cloud API
+
+1. Create a Meta app with the **WhatsApp** product.
+2. In WhatsApp Manager, add a business phone number (or use the test number).
+3. Copy:
+   - Phone number ID → `WHATSAPP_PHONE_NUMBER_ID`
+   - WhatsApp Business Account ID → `WHATSAPP_BUSINESS_ACCOUNT_ID`
+   - Access token → `WHATSAPP_ACCESS_TOKEN`
+4. For development, add recipient numbers to the allowed test list.
+5. Messages are sent with:
+
+```http
+POST https://graph.facebook.com/{WHATSAPP_API_VERSION}/{WHATSAPP_PHONE_NUMBER_ID}/messages
+Authorization: Bearer {WHATSAPP_ACCESS_TOKEN}
+Content-Type: application/json
+```
+
+This backend talks to Meta directly. It does **not** use Twilio or any other WhatsApp provider.
+
+---
+
+## 3. Message templates to create in Meta
+
+Business-initiated order alerts **must** use approved templates. Template **names** must match the env vars **exactly** (they do not have to be the examples below). WhatsApp Manager often **truncates** names in the table. Open the template and copy the full name (for example the UI may show `jaspers_market_order` while the real name is `jaspers_market_order_confirmation_v1`). Language must match `WHATSAPP_TEMPLATE_LANGUAGE` (`en` is not `en_US`).
+
+### `order_confirmation` — `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE`
+
+If you use Meta’s sample template `jaspers_market_order_confirmation_v1` (`en_US`, Approved), the backend sends **3** body variables:
+
+| Var | Value |
+|---|---|
+| `{{1}}` | Customer name |
+| `{{2}}` | Order number |
+| `{{3}}` | Estimated delivery date (`YYYY-MM-DD`, order date + 3 days) |
+
+Your own `order_confirmation` template is currently **Pending** with language **English (`en`)**. Do not send it until it is Approved, and then set `WHATSAPP_TEMPLATE_LANGUAGE=en`.
+
+### `order_status_update` — `WHATSAPP_ORDER_STATUS_TEMPLATE`
+
+Used for **PAID**, **PACKED**, and **RETURNED** (the statuses that exist in this project).
+
+| Var | Value |
+|---|---|
+| `{{1}}` | Customer name |
+| `{{2}}` | Order number |
+| `{{3}}` | New status |
+| `{{4}}` | Previous status |
+
+Example:
+
+```
+Hello {{1}},
+
+Your order #{{2}} status is now {{3}}.
+
+Previous status: {{4}}
+```
+
+### `order_shipped` — `WHATSAPP_SHIPMENT_TEMPLATE`
+
+| Var | Value |
+|---|---|
+| `{{1}}` | Customer name |
+| `{{2}}` | Order number |
+| `{{3}}` | Courier (`courier` field, otherwise delivery method name) |
+| `{{4}}` | Tracking number, plus tracking URL if one was stored (`123456 \| https://…`). If there is no URL, only the tracking number is sent. If there is no tracking number yet, `Not available`. |
+
+Example:
+
+```
+Hello {{1}},
+
+Your order #{{2}} has been shipped.
+
+Courier: {{3}}
+Tracking number: {{4}}
+```
+
+Do not create a fifth empty URL variable. If you want a tappable URL button, add a **URL button** in Meta (base URL + dynamic suffix) separately; this API currently sends body variables only.
+
+### `order_delivered` — `WHATSAPP_DELIVERED_TEMPLATE`
+
+| Var | Value |
+|---|---|
+| `{{1}}` | Customer name |
+| `{{2}}` | Order number |
+
+Example:
+
+```
+Hello {{1}},
+
+Your order #{{2}} has been delivered successfully.
+
+Thank you for shopping with National Electronics.
+```
+
+### `order_cancelled` — `WHATSAPP_CANCELLED_TEMPLATE`
+
+| Var | Value |
+|---|---|
+| `{{1}}` | Customer name |
+| `{{2}}` | Order number |
+| `{{3}}` | Cancellation status (`CANCELLED`) |
+
+Example:
+
+```
+Hello {{1}},
+
+Your order #{{2}} has been {{3}}.
+```
+
+Submit each template in WhatsApp Manager and wait until status is **Approved**.
+
+---
+
+## 4. Test endpoint
+
+Protected: JWT + `ADMIN` or `MANAGER` + `NOTIFICATIONS` permission.
+
+**Important:** Meta returning a `messageId` means the message was **accepted**, not that WhatsApp delivered it.
+
+Free-form `type: text` is only delivered if the recipient messaged your business number in the last **24 hours**. For a real connectivity test, send Meta’s `hello_world` template (the default).
+
+Recommended:
+
+```http
+POST /api/admin/whatsapp/test
+Authorization: Bearer <admin_access_token>
+Content-Type: application/json
+
+{
+  "phoneNumber": "03114559538",
+  "type": "template"
+}
+```
+
+Optional `templateName` overrides `WHATSAPP_TEST_TEMPLATE` (default `hello_world`). Language is `WHATSAPP_TEMPLATE_LANGUAGE` (default `en_US`).
+
+Session text (often accepted but not delivered):
+
+```json
+{
+  "phoneNumber": "03114559538",
+  "type": "text",
+  "message": "Test message from National Electronics"
+}
+```
+
+Success `data`:
+
+```ts
+{
+  messageId: string | null;
+  waId: string | null;
+  to: string;                 // normalized, e.g. 923114559538
+  type: "template" | "text";
+  templateName: string | null;
+  status: "ACCEPTED";
+  warning: string | null;
+}
+```
+
+If nothing arrives:
+
+1. In Meta App → WhatsApp → API Setup, add the recipient under **To** (required in Development mode).
+2. Confirm the number is on WhatsApp and matches `data.to`.
+3. Use `type: "template"` (`hello_world` must exist on the WABA).
+4. Open the chat with the **business/test number**, not a personal phone.
+
+Health check (same auth):
+
+```http
+GET /api/admin/whatsapp/health
+```
+
+Response `data`:
+
+```json
+{
+  "configured": true,
+  "phoneNumberIdConfigured": true,
+  "businessAccountIdConfigured": true
+}
+```
+
+`configured` means an access token is present. The token itself is never returned.
+
+---
+
+## 5. Order confirmation
+
+1. Customer or guest checkout creates the order in a database transaction.
+2. Cart is cleared.
+3. HTTP response returns the created order immediately.
+4. `order.created` is emitted **after** the order exists.
+5. `WhatsAppOrderListener` sends the confirmation template.
+6. Result is stored in `whatsapp_notifications` (`PENDING` → `SENT` or `FAILED`).
+
+A Meta outage does **not** roll back the order.
+
+Phone resolution order: shipping phone → guest phone → billing phone → user profile phone. Pakistani numbers (`0300…`, `+92…`, `92…`) are normalized to `923001234567`. Other-country numbers are not rewritten to `92`.
+
+---
+
+## 6. Order status notifications
+
+Existing statuses (unchanged): `PENDING`, `PAID`, `PACKED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, `RETURNED`.
+
+| Transition | Template |
+|---|---|
+| Order created (`PENDING`) | confirmation |
+| → `PAID` | status update |
+| → `PACKED` | status update |
+| → `SHIPPED` | shipment |
+| → `DELIVERED` | delivered |
+| → `CANCELLED` | cancelled |
+| → `RETURNED` | status update |
+
+Admin `PATCH /api/orders/:id/status` may also send:
+
+```json
+{
+  "status": "SHIPPED",
+  "courier": "Leopards",
+  "trackingNumber": "123456789",
+  "trackingUrl": "https://track.example.com/123456789"
+}
+```
+
+`courier`, `trackingNumber`, and `trackingUrl` are optional columns on `orders` (they did not exist before). Prefer setting them in the same request that marks the order `SHIPPED`.
+
+No WhatsApp message is sent when the status is saved as the same value again (including a second `CANCELLED`). Duplicate successful sends for the same `orderId + eventType` are skipped.
+
+---
+
+## 7. Notification history and retries
+
+List send history (same admin auth):
+
+```http
+GET /api/admin/whatsapp/notifications?page=1&limit=20&status=FAILED&eventType=ORDER_SHIPPED&orderId=<uuid>&search=ORD
+Authorization: Bearer <admin_access_token>
+```
+
+| Query | Default | Notes |
+|---|---|---|
+| `page` | `1` | ≥ 1 |
+| `limit` | `20` | 1–100 |
+| `status` | — | `PENDING` \| `SENT` \| `FAILED` |
+| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_PAID` \| `ORDER_PACKED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` |
+| `orderId` | — | Filter by order UUID |
+| `search` | — | Matches **order number** or phone digits (min 3 digits) |
+
+`data` is an array. `meta` has `page`, `limit`, `total`, `totalPages`, `hasNextPage`, `hasPreviousPage`.
+
+Each item:
+
+```ts
+{
+  id: string;
+  orderId: string;
+  orderNumber: string | null;
+  customerId: string | null;
+  phoneNumber: string;          // normalized, e.g. 923001234567
+  eventType: WhatsAppEventType;
+  templateName: string;
+  status: "PENDING" | "SENT" | "FAILED";
+  messageId: string | null;     // Meta wamid when SENT
+  errorMessage: string | null;  // sanitized; never contains the access token
+  attempts: number;
+  sentAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+Get one row:
+
+```http
+GET /api/admin/whatsapp/notifications/{id}
+```
+
+Retry a failed (or stale pending) row:
+
+```http
+POST /api/admin/whatsapp/notifications/{id}/retry
+Authorization: Bearer <admin_access_token>
+```
+
+Already-`SENT` rows are not sent again. Retries are capped so they cannot loop forever. There is no Redis queue.
+
+---
+
+## 8. Moving from Meta test credentials to production
+
+1. Complete WhatsApp Business verification if Meta requires it.
+2. Register a production phone number and copy its **phone number ID**.
+3. Generate a **permanent** system-user token with `whatsapp_business_messaging`.
+4. Recreate/approve the same templates on the production WABA (names can stay the same).
+5. Update backend env:
+   - `WHATSAPP_ACCESS_TOKEN`
+   - `WHATSAPP_PHONE_NUMBER_ID`
+   - `WHATSAPP_BUSINESS_ACCOUNT_ID`
+6. Confirm `WHATSAPP_TEMPLATE_LANGUAGE` still matches.
+7. Restart the API.
+8. Call `GET /api/admin/whatsapp/health`, then `POST /api/admin/whatsapp/test` to a real opted-in number if a session is open, or place a test order to exercise templates.
+
+Never put production tokens in `.env.example`, git, or the Next.js app.
+
+---
+
+## Phone numbers
+
+Accepted Pakistani forms: `03001234567`, `+923001234567`, `923001234567` → stored/sent as `923001234567`.

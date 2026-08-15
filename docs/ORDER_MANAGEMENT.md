@@ -1,0 +1,404 @@
+# Order Management — Frontend Guide
+
+Orders are created by checkout (customer or guest). This guide covers **viewing**, **cancelling**, **invoices**, and **admin status updates** after an order exists.
+
+Base URL: `{HOST}/api`  
+Envelope: `{ success, message, data, errors, meta }`  
+Swagger: `{HOST}/docs` (tag: **Orders**)
+
+Auth: `Authorization: Bearer <access_token>` on all endpoints below.
+
+---
+
+## Who uses what
+
+| Audience | Routes | Roles |
+|----------|--------|--------|
+| Logged-in customer | `/api/customer/orders…` | Any authenticated user (own orders only) |
+| Staff / admin | `/api/orders…` | `ADMIN` \| `MANAGER` \| `SALES` + `ORDERS` permission |
+
+**Guests cannot look up orders later.** After guest checkout, show `orderNumber` on the success page and store it client-side if needed. There is no public “track by email” API yet. Guest orders appear only in the **admin** list (`userId` is null; `guestEmail` / `guestPhone` are set).
+
+Related: `docs/GUEST_CHECKOUT.md`, `docs/CART_ADD_TO_CART_FLOW.md` (place order).
+
+---
+
+## Order status lifecycle
+
+```
+PENDING → PAID → PACKED → SHIPPED → DELIVERED
+   │        │       │         │          │
+   └─ CANCELLED     └─ CANCELLED          └─ RETURNED
+            └─ CANCELLED        └─ RETURNED
+```
+
+| Status | Meaning | Terminal? |
+|--------|---------|-----------|
+| `PENDING` | Placed, awaiting payment | no |
+| `PAID` | Payment confirmed | no |
+| `PACKED` | Ready to ship | no |
+| `SHIPPED` | In transit | no |
+| `DELIVERED` | Completed | no (can still → `RETURNED`) |
+| `CANCELLED` | Cancelled | yes |
+| `RETURNED` | Returned | yes |
+
+**Allowed transitions** (also from `GET /api/orders/statuses`):
+
+| From | To |
+|------|-----|
+| `PENDING` | `PAID`, `CANCELLED` |
+| `PAID` | `PACKED`, `CANCELLED` |
+| `PACKED` | `SHIPPED`, `CANCELLED` |
+| `SHIPPED` | `DELIVERED`, `RETURNED` |
+| `DELIVERED` | `RETURNED` |
+| `CANCELLED` / `RETURNED` | _(none)_ |
+
+Same status → same status is allowed (no-op).
+
+**Stock:** moving to `CANCELLED` or `RETURNED` restores inventory.
+
+**Customer cancel:** only when status is `PENDING` or `PAID`.
+
+---
+
+## Order shape (`data`)
+
+Same object for list items and detail:
+
+```ts
+{
+  id: string;                    // UUID
+  orderNumber: string;           // display id, e.g. search key
+  status: OrderStatus;
+
+  items: Array<{
+    productId: string;
+    productName: string;
+    sku: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }>;
+
+  subtotal: number;
+  couponCode: string | null;
+  discountAmount: number;
+  deliveryMethodName: string;
+  shippingAmount: number;
+  taxRate: number;
+  taxAmount: number;
+  total: number;
+
+  shippingAddress: AddressSnapshot;
+  billingAddress: AddressSnapshot;
+  billingSameAsShipping: boolean;
+  notes: string | null;
+
+  guestEmail?: string | null;    // guest orders only
+  guestPhone?: string | null;    // guest orders only
+  courier?: string | null;       // optional shipping provider
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+
+  createdAt: string;             // ISO
+  updatedAt: string;
+}
+```
+
+`AddressSnapshot`:
+
+```ts
+{
+  fullName: string;
+  phone: string | null;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string | null;
+  postalCode: string;
+  country: string;
+}
+```
+
+**List responses** are paginated — `data` is an array; `meta` has `page`, `limit`, `total`, `totalPages`, `hasNextPage`, `hasPreviousPage`.
+
+---
+
+## Customer flows
+
+### 1. My orders list
+
+```http
+GET /api/customer/orders?page=1&limit=20&status=PENDING&search=ORD
+Authorization: Bearer <token>
+```
+
+| Query | Default | Notes |
+|-------|---------|--------|
+| `page` | `1` | ≥ 1 |
+| `limit` | `20` | 1–100 |
+| `status` | — | Optional filter (case-insensitive) |
+| `search` | — | Matches **order number** |
+
+Only orders for the current user (`userId`). Guest orders never appear here.
+
+**UI:** table/cards with `orderNumber`, `status`, `total`, `createdAt`; link to detail by `id`.
+
+---
+
+### 2. Order detail
+
+```http
+GET /api/customer/orders/{id}
+Authorization: Bearer <token>
+```
+
+`404` if missing or not owned by the user.
+
+**UI:** line items, totals breakdown, shipping/billing snapshots, status badge, cancel + invoice actions when allowed.
+
+---
+
+### 3. Cancel order
+
+```http
+POST /api/customer/orders/{id}/cancel
+Authorization: Bearer <token>
+```
+
+No body. Returns updated order (`status: CANCELLED`).
+
+| Condition | Result |
+|-----------|--------|
+| Status `PENDING` or `PAID` | Success |
+| Any other status | `400` — only PENDING/PAID can be cancelled |
+| Wrong / missing order | `404` |
+
+**UI:** show Cancel only when `status === "PENDING" || status === "PAID"`. Confirm dialog → call → refresh detail/list.
+
+---
+
+### 4. Download invoice (PDF)
+
+```http
+GET /api/customer/orders/{id}/invoice
+Authorization: Bearer <token>
+Accept: application/pdf
+```
+
+**Not** JSON envelope — raw PDF bytes.
+
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="invoice-{orderNumber}.pdf"`
+
+```ts
+const res = await fetch(`${HOST}/api/customer/orders/${id}/invoice`, {
+  headers: { Authorization: `Bearer ${token}` },
+});
+const blob = await res.blob();
+const url = URL.createObjectURL(blob);
+// trigger <a download> or window.open(url)
+```
+
+---
+
+## Admin / staff flows
+
+Roles: `ADMIN` | `MANAGER` | `SALES` with `ORDERS` permission.
+
+### 1. Status catalog (build status UI)
+
+```http
+GET /api/orders/statuses
+Authorization: Bearer <token>
+```
+
+```ts
+// data
+[
+  { status: "PENDING", next: ["PAID", "CANCELLED"] },
+  { status: "PAID", next: ["PACKED", "CANCELLED"] },
+  // …
+]
+```
+
+**UI:** for current order status, enable only buttons/select options in `next` (plus current for no-op). Prefer this over hardcoding transitions.
+
+---
+
+### 2. All orders list
+
+```http
+GET /api/orders?page=1&limit=20&status=SHIPPED&search=ORD-2026
+Authorization: Bearer <token>
+```
+
+Same query params as customer list. Includes **guest and customer** orders.
+
+**UI tips:**
+
+- Filter chips by status
+- Search by order number
+- Guest row: show `guestEmail` / `guestPhone` when `guestEmail` is present
+- Customer row: shipping `fullName` is enough if no guest fields
+
+---
+
+### 3. Order detail
+
+```http
+GET /api/orders/{id}
+Authorization: Bearer <token>
+```
+
+Same order shape. Use for fulfillment screens and status updates.
+
+---
+
+### 4. Update status
+
+```http
+PATCH /api/orders/{id}/status
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "status": "PACKED" }
+```
+
+When marking `SHIPPED`, you may also set tracking fields (optional):
+
+```json
+{
+  "status": "SHIPPED",
+  "courier": "Leopards",
+  "trackingNumber": "123456789",
+  "trackingUrl": "https://track.example.com/123456789"
+}
+```
+
+| Field | Required | Notes |
+|-------|----------|--------|
+| `status` | yes | Enum; case-insensitive input accepted |
+| `courier` | no | Shipping provider name |
+| `trackingNumber` | no | Courier tracking id |
+| `trackingUrl` | no | Public tracking link |
+
+Same status with no shipping-field changes is a no-op (no WhatsApp message). Status changes emit WhatsApp template notifications after the database update succeeds — see `docs/WHATSAPP.md`.
+
+Success → updated order + message like `Order status updated to PACKED`.
+
+Invalid transition → `400` with allowed list, e.g.  
+`Cannot transition order from PENDING to SHIPPED. Allowed: PAID, CANCELLED`
+
+**UI:**
+
+1. Load `GET /orders/statuses` once (cache)
+2. On detail, options = `statuses.find(s => s.status === order.status).next`
+3. On change → `PATCH` → replace local order with `data`
+4. Disable control while request in flight
+
+Suggested primary path for ops:
+
+`PENDING` → `PAID` → `PACKED` → `SHIPPED` → `DELIVERED`  
+Separate actions for `CANCELLED` / `RETURNED` with confirm (stock restores).
+
+---
+
+### 5. Admin invoice PDF
+
+```http
+GET /api/orders/{id}/invoice
+Authorization: Bearer <token>
+```
+
+Same binary PDF behavior as customer invoice.
+
+---
+
+## Recommended screens
+
+### Customer app
+
+```
+Account → Orders
+  → list (filter/search optional)
+  → detail
+       · status timeline (visual only; customer cannot advance status)
+       · Cancel (if PENDING/PAID)
+       · Download invoice
+```
+
+### Admin app
+
+```
+Orders
+  → list (status filter + order# search)
+  → detail
+       · guest contact if present
+       · status dropdown from /orders/statuses
+       · Download invoice
+```
+
+---
+
+## Sequence (admin fulfill)
+
+```mermaid
+sequenceDiagram
+  actor Staff
+  participant FE as Admin UI
+  participant API as Backend /api
+
+  Staff->>FE: Open Orders
+  FE->>API: GET /orders?page=1
+  API-->>FE: paginated orders
+
+  Staff->>FE: Open order
+  FE->>API: GET /orders/{id}
+  FE->>API: GET /orders/statuses
+  API-->>FE: order + transitions
+
+  Staff->>FE: Mark PACKED
+  FE->>API: PATCH /orders/{id}/status { status: PACKED }
+  API-->>FE: updated order
+
+  Staff->>FE: Download invoice
+  FE->>API: GET /orders/{id}/invoice
+  API-->>FE: application/pdf
+```
+
+---
+
+## Errors
+
+| Status | When | Frontend action |
+|--------|------|-----------------|
+| `401` | Missing/invalid token | Login |
+| `403` | Staff route without role/permission | Hide admin UI |
+| `404` | Order not found / not owned | Back to list |
+| `400` | Invalid status transition | Show message; refresh allowed `next` |
+| `400` | Customer cancel not PENDING/PAID | Hide cancel; refresh order |
+| `400` | Validation (bad enum, page, etc.) | Fix query/body |
+
+---
+
+## Quick reference
+
+| Action | Method | Path | Auth |
+|--------|--------|------|------|
+| My orders | `GET` | `/api/customer/orders` | Customer JWT |
+| My order | `GET` | `/api/customer/orders/:id` | Customer JWT |
+| Cancel mine | `POST` | `/api/customer/orders/:id/cancel` | Customer JWT |
+| My invoice | `GET` | `/api/customer/orders/:id/invoice` | Customer JWT (PDF) |
+| Status map | `GET` | `/api/orders/statuses` | Staff |
+| All orders | `GET` | `/api/orders` | Staff |
+| Order detail | `GET` | `/api/orders/:id` | Staff |
+| Update status | `PATCH` | `/api/orders/:id/status` | Staff |
+| Admin invoice | `GET` | `/api/orders/:id/invoice` | Staff (PDF) |
+
+Place order (creates the order):
+
+| Action | Method | Path |
+|--------|--------|------|
+| Customer checkout | `POST` | `/api/customer/checkout` |
+| Guest checkout | `POST` | `/api/checkout/guest` |

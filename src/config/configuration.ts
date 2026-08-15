@@ -3,6 +3,10 @@ export default () => ({
   port: parseInt(process.env.PORT ?? '3000', 10),
   apiPrefix: process.env.API_PREFIX ?? 'api',
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
+  corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3001')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   database: {
     url: process.env.DATABASE_URL,
     directUrl: process.env.DIRECT_URL,
@@ -10,8 +14,8 @@ export default () => ({
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET,
     refreshSecret: process.env.JWT_REFRESH_SECRET,
-    accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
-    refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d',
+    accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '30d',
+    refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '30d',
   },
   auth: {
     bcryptSaltRounds: parseInt(process.env.BCRYPT_SALT_ROUNDS ?? '12', 10),
@@ -44,5 +48,64 @@ export default () => ({
     dir: process.env.UPLOAD_DIR ?? 'uploads',
     maxFileSizeMb: parseInt(process.env.UPLOAD_MAX_FILE_SIZE_MB ?? '5', 10),
     publicPath: process.env.UPLOAD_PUBLIC_PATH ?? '/uploads',
+  },
+  supabase: {
+    url: process.env.SUPABASE_URL,
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    storageBucket: process.env.SUPABASE_STORAGE_BUCKET ?? 'product-images',
+  },
+  checkout: {
+    taxRate: parseFloat(process.env.CHECKOUT_TAX_RATE ?? '0.08'),
+  },
+  invoice: {
+    companyName: process.env.INVOICE_COMPANY_NAME ?? 'Electronics Store',
+    companyAddress:
+      process.env.INVOICE_COMPANY_ADDRESS ?? '123 Commerce St, Suite 100',
+    companyCity: process.env.INVOICE_COMPANY_CITY ?? 'New York, NY 10001',
+    companyCountry: process.env.INVOICE_COMPANY_COUNTRY ?? 'United States',
+    companyEmail:
+      process.env.INVOICE_COMPANY_EMAIL ??
+      process.env.MAIL_FROM ??
+      'noreply@example.com',
+    companyPhone: process.env.INVOICE_COMPANY_PHONE ?? '+1 (555) 010-2000',
+    companyTaxId: process.env.INVOICE_COMPANY_TAX_ID ?? '',
+  },
+  sms: {
+    twilioAccountSid: process.env.TWILIO_ACCOUNT_SID,
+    twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
+    twilioFromNumber: process.env.TWILIO_FROM_NUMBER,
+  },
+  push: {
+    fcmServerKey: process.env.FCM_SERVER_KEY,
+  },
+  whatsapp: {
+    accessToken: process.env.WHATSAPP_ACCESS_TOKEN,
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
+    businessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID,
+    apiVersion: process.env.WHATSAPP_API_VERSION ?? 'v21.0',
+    apiUrl: process.env.WHATSAPP_API_URL ?? 'https://graph.facebook.com',
+    templateLanguage: process.env.WHATSAPP_TEMPLATE_LANGUAGE ?? 'en_US',
+    requestTimeoutMs: parseInt(
+      process.env.WHATSAPP_REQUEST_TIMEOUT_MS ?? '10000',
+      10,
+    ),
+    maxRetries: parseInt(process.env.WHATSAPP_MAX_RETRIES ?? '3', 10),
+    testTemplate: process.env.WHATSAPP_TEST_TEMPLATE ?? 'hello_world',
+    templates: {
+      orderConfirmation:
+        process.env.WHATSAPP_ORDER_CONFIRMATION_TEMPLATE ?? '',
+      orderStatus: process.env.WHATSAPP_ORDER_STATUS_TEMPLATE ?? '',
+      shipment: process.env.WHATSAPP_SHIPMENT_TEMPLATE ?? '',
+      delivered: process.env.WHATSAPP_DELIVERED_TEMPLATE ?? '',
+      cancelled: process.env.WHATSAPP_CANCELLED_TEMPLATE ?? '',
+    },
+  },
+  openai: {
+    apiKey: process.env.OPENAI_API_KEY,
+    model: process.env.OPENAI_MODEL ?? 'gpt-4.1-mini',
+    historyLimit: parseInt(process.env.OPENAI_HISTORY_LIMIT ?? '20', 10),
+    systemPrompt:
+      process.env.OPENAI_SYSTEM_PROMPT ??
+      'You are a helpful electronics store sales assistant. Help customers find products, compare options, check stock, and answer shopping questions. Be concise, friendly, and practical. When recommending products, call the product_search tool with budget, category, brand, and keywords as available. Base recommendations on tool results rather than inventing catalog items.',
   },
 });

@@ -12,9 +12,9 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '../../generated/prisma/client';
+import { Permission } from '../../generated/prisma/client';
 import { Public } from '../auth/decorators/public.decorator';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { Permissions } from '../auth/decorators/permissions.decorator';
 import { CreateProductDto } from './dto/create-product.dto';
 import { QueryProductsDto } from './dto/query-products.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -27,7 +27,7 @@ export class ProductsController {
 
   @Post()
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @ApiOperation({ summary: 'Create a product' })
   create(@Body() dto: CreateProductDto) {
     return this.productsService.create(dto);
@@ -56,7 +56,7 @@ export class ProductsController {
 
   @Patch(':id')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @ApiOperation({ summary: 'Update a product' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -67,7 +67,7 @@ export class ProductsController {
 
   @Delete(':id')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Soft delete a product' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
@@ -76,7 +76,7 @@ export class ProductsController {
 
   @Post(':id/restore')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER)
+  @Permissions(Permission.PRODUCTS)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Restore a soft-deleted product' })
   restore(@Param('id', ParseUUIDPipe) id: string) {

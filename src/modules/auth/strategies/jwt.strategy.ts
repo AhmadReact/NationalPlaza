@@ -8,13 +8,14 @@ import {
   AuthenticatedUser,
   JwtPayload,
 } from '../interfaces/jwt-payload.interface';
-import { getPermissionsForRole } from '../rbac/role-permissions';
+import { PermissionsService } from '../rbac/permissions.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor(
     configService: ConfigService,
     private readonly userRepository: UserRepository,
+    private readonly permissionsService: PermissionsService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -33,8 +34,9 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     return {
       id: user.id,
       email: user.email,
-      role: user.role,
-      permissions: getPermissionsForRole(user.role),
+      roleId: user.roleId,
+      roleSlug: user.role.slug,
+      permissions: this.permissionsService.getEffectivePermissions(user),
       isEmailVerified: user.isEmailVerified,
     };
   }

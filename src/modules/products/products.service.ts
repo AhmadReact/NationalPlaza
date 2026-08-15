@@ -13,7 +13,9 @@ import { slugify } from '../../common/utils/slug.util';
 import { BrandRepository } from '../brands/repositories/brand.repository';
 import { CategoryRepository } from '../categories/repositories/category.repository';
 import { CreateProductDto } from './dto/create-product.dto';
+import { ProductImageResponseDto } from './dto/product-image-response.dto';
 import { ProductResponseDto } from './dto/product-response.dto';
+import { ProductSpecificationResponseDto } from './dto/product-specification-response.dto';
 import { QueryProductsDto } from './dto/query-products.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import {
@@ -48,33 +50,37 @@ export class ProductsService {
     await this.requireCategory(dto.categoryId);
     this.assertSalePriceValid(dto.price, dto.salePrice);
 
-    const product = await this.productRepository.create({
-      name,
-      slug,
-      sku,
-      barcode,
-      description: dto.description?.trim() || null,
-      price: new Prisma.Decimal(dto.price),
-      salePrice:
-        dto.salePrice !== undefined
-          ? new Prisma.Decimal(dto.salePrice)
-          : null,
-      costPrice:
-        dto.costPrice !== undefined
-          ? new Prisma.Decimal(dto.costPrice)
-          : null,
-      stock: dto.stock ?? 0,
-      lowStock: dto.lowStock ?? 5,
-      isFeatured: dto.isFeatured ?? false,
-      status: dto.status ?? ProductStatus.ACTIVE,
-      brand: { connect: { id: dto.brandId } },
-      category: { connect: { id: dto.categoryId } },
-    });
+    try {
+      const product = await this.productRepository.createWithWarehouseStock({
+        name,
+        slug,
+        sku,
+        barcode,
+        description: dto.description?.trim() || null,
+        price: new Prisma.Decimal(dto.price),
+        salePrice:
+          dto.salePrice !== undefined
+            ? new Prisma.Decimal(dto.salePrice)
+            : null,
+        costPrice:
+          dto.costPrice !== undefined
+            ? new Prisma.Decimal(dto.costPrice)
+            : null,
+        stock: dto.stock ?? 0,
+        lowStock: dto.lowStock ?? 5,
+        isFeatured: dto.isFeatured ?? false,
+        status: dto.status ?? ProductStatus.ACTIVE,
+        brand: { connect: { id: dto.brandId } },
+        category: { connect: { id: dto.categoryId } },
+      });
 
-    return ApiResponse.created(
-      this.toProductResponse(product),
-      'Product created successfully',
-    );
+      return ApiResponse.created(
+        this.toProductResponse(product),
+        'Product created successfully',
+      );
+    } catch (error) {
+      this.rethrowStockSyncError(error);
+    }
   }
 
   async findAll(query: QueryProductsDto) {
@@ -191,10 +197,6 @@ export class ProductsService {
         dto.costPrice === null ? null : new Prisma.Decimal(dto.costPrice);
     }
 
-    if (dto.stock !== undefined) {
-      data.stock = dto.stock;
-    }
-
     if (dto.lowStock !== undefined) {
       data.lowStock = dto.lowStock;
     }
@@ -207,12 +209,23 @@ export class ProductsService {
       data.status = dto.status;
     }
 
-    const product = await this.productRepository.update(id, data);
+    try {
+      const product =
+        dto.stock !== undefined
+          ? await this.productRepository.updateWithWarehouseStock(
+              id,
+              data,
+              dto.stock,
+            )
+          : await this.productRepository.update(id, data);
 
-    return ApiResponse.updated(
-      this.toProductResponse(product),
-      'Product updated successfully',
-    );
+      return ApiResponse.updated(
+        this.toProductResponse(product),
+        'Product updated successfully',
+      );
+    } catch (error) {
+      this.rethrowStockSyncError(error);
+    }
   }
 
   async remove(id: string) {
@@ -310,6 +323,23 @@ export class ProductsService {
     }
   }
 
+  private rethrowStockSyncError(error: unknown): never {
+    if (error instanceof Error && error.message === 'NO_DEFAULT_WAREHOUSE') {
+      throw new BadRequestException(
+        'Cannot set stock: no default warehouse is configured',
+      );
+    }
+    if (
+      error instanceof Error &&
+      error.message === 'STOCK_BELOW_OTHER_WAREHOUSES'
+    ) {
+      throw new BadRequestException(
+        'Stock cannot be lower than quantity held in non-default warehouses. Transfer stock first.',
+      );
+    }
+    throw error;
+  }
+
   private async resolveUniqueSlug(
     baseSlug: string,
     excludeId?: string,
@@ -345,6 +375,14 @@ export class ProductsService {
     const price = Number(product.price);
     const salePrice = this.toDecimalNumber(product.salePrice);
     const costPrice = this.toDecimalNumber(product.costPrice);
+    const images = (product.images ?? []).map((image) =>
+      this.toImageResponse(image),
+    );
+    const thumbnail =
+      images.find((image) => image.isThumbnail) ?? images[0] ?? null;
+    const specifications = (product.specifications ?? []).map((specification) =>
+      this.toSpecificationResponse(specification),
+    );
 
     return {
       id: product.id,
@@ -365,8 +403,53 @@ export class ProductsService {
       categoryId: product.categoryId,
       brand: product.brand,
       category: product.category,
+      images,
+      thumbnail,
+      specifications,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
+    };
+  }
+
+  private toImageResponse(image: {
+    id: string;
+    productId: string;
+    url: string;
+    alt: string | null;
+    sortOrder: number;
+    isThumbnail: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+  }): ProductImageResponseDto {
+    return {
+      id: image.id,
+      productId: image.productId,
+      url: image.url,
+      alt: image.alt,
+      sortOrder: image.sortOrder,
+      isThumbnail: image.isThumbnail,
+      createdAt: image.createdAt,
+      updatedAt: image.updatedAt,
+    };
+  }
+
+  private toSpecificationResponse(specification: {
+    id: string;
+    productId: string;
+    name: string;
+    value: string;
+    sortOrder: number;
+    createdAt: Date;
+    updatedAt: Date;
+  }): ProductSpecificationResponseDto {
+    return {
+      id: specification.id,
+      productId: specification.productId,
+      name: specification.name,
+      value: specification.value,
+      sortOrder: specification.sortOrder,
+      createdAt: specification.createdAt,
+      updatedAt: specification.updatedAt,
     };
   }
 }

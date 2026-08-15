@@ -21,10 +21,10 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role } from '../../generated/prisma/client';
+import { Permission } from '../../generated/prisma/client';
 import { createImageUploadOptions } from '../../common/storage/image-upload.options';
 import { Public } from '../auth/decorators/public.decorator';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { Permissions } from '../auth/decorators/permissions.decorator';
 import { BrandsService } from './brands.service';
 import { CreateBrandDto } from './dto/create-brand.dto';
 import { QueryBrandsDto } from './dto/query-brands.dto';
@@ -42,7 +42,7 @@ export class BrandsController {
 
   @Post()
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -93,7 +93,7 @@ export class BrandsController {
 
   @Patch(':id')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -123,7 +123,7 @@ export class BrandsController {
 
   @Delete(':id')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER, Role.SALES)
+  @Permissions(Permission.PRODUCTS)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Soft delete a brand' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
@@ -132,7 +132,7 @@ export class BrandsController {
 
   @Post(':id/restore')
   @ApiBearerAuth()
-  @Roles(Role.ADMIN, Role.MANAGER)
+  @Permissions(Permission.PRODUCTS)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Restore a soft-deleted brand' })
   restore(@Param('id', ParseUUIDPipe) id: string) {

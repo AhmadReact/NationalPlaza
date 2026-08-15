@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ProductStatus } from '../../../generated/prisma/client';
+import { ProductImageResponseDto } from './product-image-response.dto';
+import { ProductSpecificationResponseDto } from './product-specification-response.dto';
 
 export class ProductRelationSummaryDto {
   @ApiProperty()
@@ -68,6 +70,22 @@ export class ProductResponseDto {
 
   @ApiProperty({ type: ProductRelationSummaryDto })
   category!: ProductRelationSummaryDto;
+
+  @ApiProperty({ type: [ProductImageResponseDto] })
+  images!: ProductImageResponseDto[];
+
+  @ApiPropertyOptional({
+    type: ProductImageResponseDto,
+    nullable: true,
+    description: 'Thumbnail image when one is set',
+  })
+  thumbnail?: ProductImageResponseDto | null;
+
+  @ApiProperty({
+    type: [ProductSpecificationResponseDto],
+    description: 'Dynamic key-value product attributes',
+  })
+  specifications!: ProductSpecificationResponseDto[];
 
   @ApiProperty()
   createdAt!: Date;

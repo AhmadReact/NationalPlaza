@@ -1,16 +1,17 @@
-import { Permission, Role } from '../../../generated/prisma/client';
+import { Permission } from '../../../generated/prisma/client';
 
 export interface JwtPayload {
   sub: string;
   email: string;
-  role: Role;
+  role: string;
 }
 
 /** Runtime user attached to requests by JwtStrategy (class for decorator metadata). */
 export class AuthenticatedUser {
   id!: string;
   email!: string;
-  role!: Role;
+  roleId!: string;
+  roleSlug!: string;
   permissions!: Permission[];
   isEmailVerified!: boolean;
 }

@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -17,9 +18,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Permission } from '../../generated/prisma/client';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Permissions } from '../auth/decorators/permissions.decorator';
+import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { CreateUserDto } from './dto/create-user.dto';
 import { QueryUsersDto } from './dto/query-users.dto';
+import { UpdateUserExtraPermissionsDto } from './dto/update-extra-permissions.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
 
@@ -32,8 +36,11 @@ export class UsersController {
 
   @Post()
   @ApiOperation({ summary: 'Create a user' })
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto);
+  create(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() dto: CreateUserDto,
+  ) {
+    return this.usersService.create(dto, actor.id);
   }
 
   @Get()
@@ -52,9 +59,24 @@ export class UsersController {
   @ApiOperation({ summary: 'Update a user' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: UpdateUserDto,
   ) {
-    return this.usersService.update(id, dto);
+    return this.usersService.update(id, dto, actor.id);
+  }
+
+  @Put(':id/extra-permissions')
+  @ApiOperation({ summary: 'Replace extra permissions granted to a user' })
+  setExtraPermissions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() dto: UpdateUserExtraPermissionsDto,
+  ) {
+    return this.usersService.setExtraPermissions(
+      id,
+      dto.permissions,
+      actor.id,
+    );
   }
 
   @Delete(':id')

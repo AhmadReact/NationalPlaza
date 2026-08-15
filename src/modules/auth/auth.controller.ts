@@ -8,7 +8,6 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '../../generated/prisma/client';
 import { ApiResponse } from '../../common/response/api-response.helper';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -22,6 +21,7 @@ import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { AuthenticatedUser } from './interfaces/jwt-payload.interface';
+import { SYSTEM_ROLE } from './rbac/role-permissions';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -111,7 +111,8 @@ export class AuthController {
   rbac(@CurrentUser() user: AuthenticatedUser) {
     return ApiResponse.success(
       {
-        role: user.role,
+        role: user.roleSlug,
+        roleId: user.roleId,
         permissions: user.permissions,
       },
       'RBAC context fetched',
@@ -119,12 +120,12 @@ export class AuthController {
   }
 
   @Get('admin/health')
-  @Roles(Role.ADMIN)
+  @Roles(SYSTEM_ROLE.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Admin-only sample endpoint (role check)' })
   adminHealth(@CurrentUser() user: AuthenticatedUser) {
     return ApiResponse.success(
-      { role: user.role, permissions: user.permissions },
+      { role: user.roleSlug, permissions: user.permissions },
       'Admin access granted',
     );
   }
