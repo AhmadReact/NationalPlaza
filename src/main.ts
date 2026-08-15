@@ -41,10 +41,25 @@ async function bootstrap() {
   app.setGlobalPrefix(apiPrefix);
 
   const corsOrigins = configService.get<string[]>('corsOrigins') ?? [
+    'http://localhost:3000',
     'http://localhost:3001',
   ];
+  const localOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
   app.enableCors({
-    origin: corsOrigins,
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+
+      const allowed =
+        corsOrigins.includes('*') ||
+        corsOrigins.includes(origin) ||
+        localOrigin.test(origin);
+
+      callback(null, allowed);
+    },
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
