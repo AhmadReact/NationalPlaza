@@ -4,7 +4,7 @@ export default () => ({
   apiPrefix: process.env.API_PREFIX ?? 'api',
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   corsOrigins: (process.env.CORS_ORIGINS ??
-    'http://localhost:3000,http://localhost:3001,https://national-plaza.vercel.app')
+    'http://localhost:3000,http://localhost:3001,https://national-plaza.vercel.app,https://nationaleshop.com,https://www.nationaleshop.com')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
@@ -83,6 +83,7 @@ export default () => ({
     accessToken: process.env.WHATSAPP_ACCESS_TOKEN,
     phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
     businessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID,
+    webhookVerifyToken: process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN,
     apiVersion: process.env.WHATSAPP_API_VERSION ?? 'v21.0',
     apiUrl: process.env.WHATSAPP_API_URL ?? 'https://graph.facebook.com',
     templateLanguage: process.env.WHATSAPP_TEMPLATE_LANGUAGE ?? 'en_US',

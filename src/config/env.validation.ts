@@ -190,6 +190,10 @@ class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN?: string;
+
+  @IsString()
+  @IsOptional()
   WHATSAPP_API_VERSION?: string;
 
   @IsString()

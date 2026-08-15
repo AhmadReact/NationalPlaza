@@ -136,6 +136,7 @@ describe('WhatsAppService', () => {
       configured: true,
       phoneNumberIdConfigured: true,
       businessAccountIdConfigured: true,
+      webhookVerifyTokenConfigured: false,
     });
     expect(JSON.stringify(health)).not.toContain(ACCESS_TOKEN);
   });

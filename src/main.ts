@@ -44,10 +44,13 @@ async function bootstrap() {
     'http://localhost:3000',
     'http://localhost:3001',
     'https://national-plaza.vercel.app',
+    'https://nationaleshop.com',
+    'https://www.nationaleshop.com',
   ];
   const alwaysAllowedOrigin = [
     /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
     /^https:\/\/national-plaza(?:-[\w-]+)?\.vercel\.app$/,
+    /^https:\/\/(?:www\.)?nationaleshop\.com$/,
   ];
 
   const originAllowed = (origin: string): boolean => {

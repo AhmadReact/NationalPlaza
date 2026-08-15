@@ -2,6 +2,7 @@ import {
   isValidWhatsAppRecipient,
   maskPhoneNumber,
   normalizePhoneNumber,
+  phoneLookupVariants,
 } from './phone.util';
 
 describe('normalizePhoneNumber', () => {
@@ -40,6 +41,19 @@ describe('normalizePhoneNumber', () => {
     expect(normalizePhoneNumber('')).toBeNull();
     expect(normalizePhoneNumber('abc')).toBeNull();
     expect(normalizePhoneNumber('123')).toBeNull();
+  });
+});
+
+describe('phoneLookupVariants', () => {
+  it('includes common Pakistani stored forms', () => {
+    expect(phoneLookupVariants('923001234567')).toEqual(
+      expect.arrayContaining([
+        '923001234567',
+        '+923001234567',
+        '3001234567',
+        '03001234567',
+      ]),
+    );
   });
 });
 

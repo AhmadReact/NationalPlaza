@@ -60,3 +60,19 @@ export function maskPhoneNumber(phone: string): string {
   }
   return `${phone.slice(0, 3)}***${phone.slice(-4)}`;
 }
+
+/**
+ * Common stored forms for a normalized WhatsApp recipient (digits, no +).
+ * Used to match existing User.phone values without creating duplicates.
+ */
+export function phoneLookupVariants(normalized: string): string[] {
+  const variants = new Set<string>([normalized, `+${normalized}`]);
+
+  if (normalized.startsWith('92') && normalized.length === 12) {
+    const national = normalized.slice(2);
+    variants.add(national);
+    variants.add(`0${national}`);
+  }
+
+  return [...variants];
+}

@@ -15,6 +15,7 @@ Add these to the **backend** `.env` only. Do not put them in Next.js or any brow
 | `WHATSAPP_ACCESS_TOKEN` | yes (to send) | — | Meta permanent or temporary access token |
 | `WHATSAPP_PHONE_NUMBER_ID` | yes (to send) | — | Phone number ID from WhatsApp Manager |
 | `WHATSAPP_BUSINESS_ACCOUNT_ID` | recommended | — | WhatsApp Business Account ID |
+| `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | yes (for webhooks) | — | Meta webhook subscribe verify token (not the access token) |
 | `WHATSAPP_API_VERSION` | no | `v21.0` | Graph API version |
 | `WHATSAPP_API_URL` | no | `https://graph.facebook.com` | Graph API host |
 | `WHATSAPP_TEMPLATE_LANGUAGE` | no | `en_US` | Must match the approved template language |
@@ -213,11 +214,35 @@ Response `data`:
 {
   "configured": true,
   "phoneNumberIdConfigured": true,
-  "businessAccountIdConfigured": true
+  "businessAccountIdConfigured": true,
+  "webhookVerifyTokenConfigured": true
 }
 ```
 
 `configured` means an access token is present. The token itself is never returned.
+
+---
+
+## 5b. Webhooks (inbound + delivery receipts)
+
+Public endpoints (no JWT):
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/webhooks/whatsapp` | Meta subscription verification |
+| `POST` | `/api/webhooks/whatsapp` | Incoming messages + status updates |
+
+Set `WHATSAPP_WEBHOOK_VERIFY_TOKEN` to a random secret (not the access token). In Meta App → WhatsApp → Configuration → Webhook, use:
+
+- Callback URL: `https://<your-api-host>/api/webhooks/whatsapp`
+- Verify token: same value as `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
+- Subscribe to the `messages` field
+
+Behaviour:
+
+1. **GET** verifies `hub.mode=subscribe` and the verify token, then returns `hub.challenge` as plain text.
+2. **POST** stores inbound customer messages in `whatsapp_conversations` / `whatsapp_messages` (idempotent on Meta `wamid`), updates outbound `whatsapp_notifications` statuses (`SENT` → `DELIVERED` → `READ` / `FAILED`), emits `whatsapp.message.inbound` for the future AI Sales Bot, and returns HTTP 200 quickly.
+3. Access tokens are never exposed on these routes.
 
 ---
 

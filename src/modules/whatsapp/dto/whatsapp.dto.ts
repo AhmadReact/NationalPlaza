@@ -73,6 +73,12 @@ export class WhatsAppHealthResponseDto {
 
   @ApiProperty()
   businessAccountIdConfigured!: boolean;
+
+  @ApiProperty({
+    description:
+      'Whether WHATSAPP_WEBHOOK_VERIFY_TOKEN is set (required for Meta webhook subscribe)',
+  })
+  webhookVerifyTokenConfigured!: boolean;
 }
 
 export class QueryWhatsAppNotificationsDto {

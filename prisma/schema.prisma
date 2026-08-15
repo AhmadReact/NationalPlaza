@@ -155,14 +155,16 @@ model User {
   pushDevices       PushDevice[]
   aiConversations   AiConversation[]
   aiMemories        AiMemory[]
-  whatsappNotifications WhatsAppNotification[]
-  extraPermissions      UserExtraPermission[]  @relation("UserExtraPermissions")
+  whatsappNotifications  WhatsAppNotification[]
+  whatsappConversations  WhatsAppConversation[]
+  extraPermissions       UserExtraPermission[]  @relation("UserExtraPermissions")
   grantedExtraPermissions UserExtraPermission[] @relation("GrantedExtraPermissions")
 
   @@index([email])
   @@index([roleId])
   @@index([status])
   @@index([deletedAt])
+  @@index([phone])
   @@map("users")
 }
 
@@ -905,6 +907,8 @@ model AiMemory {
 enum WhatsAppNotificationStatus {
   PENDING
   SENT
+  DELIVERED
+  READ
   FAILED
 }
 
@@ -916,6 +920,38 @@ enum WhatsAppEventType {
   ORDER_DELIVERED
   ORDER_CANCELLED
   ORDER_RETURNED
+}
+
+enum WhatsAppConversationStatus {
+  OPEN
+  CLOSED
+}
+
+enum WhatsAppMessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum WhatsAppMessageStatus {
+  RECEIVED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum WhatsAppMessageType {
+  TEXT
+  IMAGE
+  DOCUMENT
+  AUDIO
+  VIDEO
+  INTERACTIVE
+  BUTTON
+  LOCATION
+  CONTACTS
+  TEMPLATE
+  UNKNOWN
 }
 
 model WhatsAppNotification {
@@ -938,7 +974,53 @@ model WhatsAppNotification {
 
   @@unique([orderId, eventType])
   @@index([customerId])
+  @@index([messageId])
   @@index([status, createdAt])
   @@index([createdAt])
   @@map("whatsapp_notifications")
+}
+
+model WhatsAppConversation {
+  id          String                     @id @default(uuid()) @db.Uuid
+  customerId  String?                    @map("customer_id") @db.Uuid
+  phoneNumber String                     @unique @map("phone_number")
+  displayName String?                    @map("display_name")
+  status      WhatsAppConversationStatus @default(OPEN)
+  createdAt   DateTime                   @default(now()) @map("created_at")
+  updatedAt   DateTime                   @updatedAt @map("updated_at")
+
+  customer User?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  messages WhatsAppMessage[]
+
+  @@index([customerId])
+  @@index([phoneNumber])
+  @@index([createdAt])
+  @@index([status])
+  @@map("whatsapp_conversations")
+}
+
+model WhatsAppMessage {
+  id             String                   @id @default(uuid()) @db.Uuid
+  conversationId String                   @map("conversation_id") @db.Uuid
+  metaMessageId  String                   @unique @map("meta_message_id")
+  direction      WhatsAppMessageDirection
+  messageType    WhatsAppMessageType      @map("message_type")
+  content        String?
+  status         WhatsAppMessageStatus
+  phoneNumber    String                   @map("phone_number")
+  errorCode      String?                  @map("error_code")
+  errorMessage   String?                  @map("error_message")
+  metadata       Json?
+  waTimestamp    DateTime?                @map("wa_timestamp")
+  createdAt      DateTime                 @default(now()) @map("created_at")
+  updatedAt      DateTime                 @updatedAt @map("updated_at")
+
+  conversation WhatsAppConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([phoneNumber])
+  @@index([createdAt])
+  @@index([conversationId, createdAt])
+  @@index([status])
+  @@map("whatsapp_messages")
 }

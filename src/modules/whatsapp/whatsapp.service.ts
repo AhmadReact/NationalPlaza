@@ -60,11 +60,15 @@ export class WhatsAppService {
     const businessAccountIdConfigured = Boolean(
       this.configService.get<string>('whatsapp.businessAccountId')?.trim(),
     );
+    const webhookVerifyTokenConfigured = Boolean(
+      this.configService.get<string>('whatsapp.webhookVerifyToken')?.trim(),
+    );
 
     return {
       configured: accessTokenConfigured,
       phoneNumberIdConfigured,
       businessAccountIdConfigured,
+      webhookVerifyTokenConfigured,
     };
   }
 
@@ -337,7 +341,7 @@ export class WhatsAppService {
       throw new NotFoundException('WhatsApp notification not found');
     }
 
-    if (existing.status === WhatsAppNotificationStatus.SENT) {
+    if (this.isAcceptedDeliveryStatus(existing.status)) {
       return ApiResponse.success(
         this.toNotificationResponse(existing),
         'Notification was already sent',
@@ -360,7 +364,7 @@ export class WhatsAppService {
     const updated = await this.repository.findById(notificationId);
     return ApiResponse.success(
       this.toNotificationResponse(updated ?? existing),
-      updated?.status === WhatsAppNotificationStatus.SENT
+      updated && this.isAcceptedDeliveryStatus(updated.status)
         ? 'WhatsApp notification retried successfully'
         : 'WhatsApp notification retry failed',
     );
@@ -556,7 +560,7 @@ export class WhatsAppService {
           params.order.id,
           params.eventType,
         );
-        if (!raced || raced.status === WhatsAppNotificationStatus.SENT) {
+        if (!raced || this.isAcceptedDeliveryStatus(raced.status)) {
           return null;
         }
         return this.claimExisting(raced, params.forceRetry);
@@ -570,7 +574,7 @@ export class WhatsAppService {
     existing: WhatsAppNotification,
     forceRetry?: boolean,
   ): Promise<WhatsAppNotification | null> {
-    if (existing.status === WhatsAppNotificationStatus.SENT) {
+    if (this.isAcceptedDeliveryStatus(existing.status)) {
       this.logger.log(
         `Skipping duplicate WhatsApp ${existing.eventType} for order ${existing.orderId}`,
       );
@@ -601,6 +605,16 @@ export class WhatsAppService {
   private isStalePending(notification: WhatsAppNotification): boolean {
     const age = Date.now() - notification.updatedAt.getTime();
     return age >= STALE_PENDING_MS;
+  }
+
+  private isAcceptedDeliveryStatus(
+    status: WhatsAppNotificationStatus,
+  ): boolean {
+    return (
+      status === WhatsAppNotificationStatus.SENT ||
+      status === WhatsAppNotificationStatus.DELIVERED ||
+      status === WhatsAppNotificationStatus.READ
+    );
   }
 
   private async resolvePhone(

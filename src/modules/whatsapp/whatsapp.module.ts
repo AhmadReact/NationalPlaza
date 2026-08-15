@@ -1,18 +1,25 @@
 import { Module } from '@nestjs/common';
 import { WhatsAppNotificationRepository } from './repositories/whatsapp-notification.repository';
+import { WhatsAppWebhookRepository } from './repositories/whatsapp-webhook.repository';
+import { WhatsAppInboundListener } from './whatsapp-inbound.listener';
 import { WhatsAppController } from './whatsapp.controller';
 import { WhatsAppOrderListener } from './whatsapp.listener';
 import { WhatsAppMetaClient } from './whatsapp-meta.client';
 import { WhatsAppService } from './whatsapp.service';
+import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
+import { WhatsAppWebhookService } from './whatsapp-webhook.service';
 
 @Module({
-  controllers: [WhatsAppController],
+  controllers: [WhatsAppController, WhatsAppWebhookController],
   providers: [
     WhatsAppService,
+    WhatsAppWebhookService,
     WhatsAppMetaClient,
     WhatsAppOrderListener,
+    WhatsAppInboundListener,
     WhatsAppNotificationRepository,
+    WhatsAppWebhookRepository,
   ],
-  exports: [WhatsAppService],
+  exports: [WhatsAppService, WhatsAppWebhookService],
 })
 export class WhatsAppModule {}
