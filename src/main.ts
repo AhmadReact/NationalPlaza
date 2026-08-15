@@ -43,8 +43,33 @@ async function bootstrap() {
   const corsOrigins = configService.get<string[]>('corsOrigins') ?? [
     'http://localhost:3000',
     'http://localhost:3001',
+    'https://national-plaza.vercel.app',
   ];
-  const localOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+  const alwaysAllowedOrigin = [
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+    /^https:\/\/national-plaza(?:-[\w-]+)?\.vercel\.app$/,
+  ];
+
+  const originAllowed = (origin: string): boolean => {
+    if (corsOrigins.includes('*') || corsOrigins.includes(origin)) {
+      return true;
+    }
+
+    if (alwaysAllowedOrigin.some((pattern) => pattern.test(origin))) {
+      return true;
+    }
+
+    return corsOrigins.some((allowed) => {
+      if (!allowed.includes('*')) {
+        return false;
+      }
+
+      const pattern = allowed
+        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\\\*/g, '.*');
+      return new RegExp(`^${pattern}$`).test(origin);
+    });
+  };
 
   app.enableCors({
     origin: (origin, callback) => {
@@ -53,12 +78,7 @@ async function bootstrap() {
         return;
       }
 
-      const allowed =
-        corsOrigins.includes('*') ||
-        corsOrigins.includes(origin) ||
-        localOrigin.test(origin);
-
-      callback(null, allowed);
+      callback(null, originAllowed(origin));
     },
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],

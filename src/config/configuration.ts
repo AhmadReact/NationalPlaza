@@ -4,7 +4,7 @@ export default () => ({
   apiPrefix: process.env.API_PREFIX ?? 'api',
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   corsOrigins: (process.env.CORS_ORIGINS ??
-    'http://localhost:3000,http://localhost:3001')
+    'http://localhost:3000,http://localhost:3001,https://national-plaza.vercel.app')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
