@@ -1,6 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -13,8 +15,10 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { ProductStatus } from '../../../generated/prisma/client';
+import { ProductAttributeValueInputDto } from './product-attribute.dto';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ example: 'Wireless Bluetooth Headphones' })
@@ -131,4 +135,16 @@ export class UpdateProductDto {
   )
   @IsEnum(ProductStatus)
   status?: ProductStatus;
+
+  @ApiPropertyOptional({
+    type: [ProductAttributeValueInputDto],
+    description:
+      'Replace category-filter values. If categoryId changes and this is omitted, old values are cleared.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => ProductAttributeValueInputDto)
+  attributeValues?: ProductAttributeValueInputDto[];
 }

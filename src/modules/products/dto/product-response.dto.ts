@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ProductStatus } from '../../../generated/prisma/client';
+import { ProductAttributeValueResponseDto } from './product-attribute-response.dto';
 import { ProductImageResponseDto } from './product-image-response.dto';
 import { ProductSpecificationResponseDto } from './product-specification-response.dto';
 
@@ -87,6 +88,12 @@ export class ProductResponseDto {
     description: 'Dynamic key-value product attributes',
   })
   specifications!: ProductSpecificationResponseDto[];
+
+  @ApiProperty({
+    type: [ProductAttributeValueResponseDto],
+    description: 'Selected category-filter values (Capacity, Type, Size, etc.)',
+  })
+  attributeValues!: ProductAttributeValueResponseDto[];
 
   @ApiProperty()
   createdAt!: Date;

@@ -15,15 +15,20 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permission } from '../../generated/prisma/client';
 import { Public } from '../auth/decorators/public.decorator';
 import { Permissions } from '../auth/decorators/permissions.decorator';
+import { CategoryAttributesService } from './category-attributes.service';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { QueryCategoriesDto } from './dto/query-categories.dto';
+import { QueryCategoryFiltersDto } from './dto/query-category-filters.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @ApiTags('Categories')
 @Controller('categories')
 export class CategoriesController {
-  constructor(private readonly categoriesService: CategoriesService) {}
+  constructor(
+    private readonly categoriesService: CategoriesService,
+    private readonly categoryAttributesService: CategoryAttributesService,
+  ) {}
 
   @Post()
   @ApiBearerAuth()
@@ -48,10 +53,36 @@ export class CategoriesController {
   }
 
   @Public()
+  @Get('slug/:slug/filters')
+  @ApiOperation({
+    summary:
+      'Get storefront sidebar filters for a category (brand, price, availability, and category attributes)',
+  })
+  getFiltersBySlug(
+    @Param('slug') slug: string,
+    @Query() query: QueryCategoryFiltersDto,
+  ) {
+    return this.categoryAttributesService.getFiltersBySlug(slug, query);
+  }
+
+  @Public()
   @Get('slug/:slug')
   @ApiOperation({ summary: 'Get a category by slug' })
   findBySlug(@Param('slug') slug: string) {
     return this.categoriesService.findBySlug(slug);
+  }
+
+  @Public()
+  @Get(':id/filters')
+  @ApiOperation({
+    summary:
+      'Get storefront sidebar filters for a category by id (brand, price, availability, and category attributes)',
+  })
+  getFilters(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: QueryCategoryFiltersDto,
+  ) {
+    return this.categoryAttributesService.getFilters(id, query);
   }
 
   @Public()

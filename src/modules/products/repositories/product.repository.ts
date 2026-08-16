@@ -9,6 +9,11 @@ import {
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { softDeletedSlug } from '../../../common/utils/slug.util';
 import { PrismaService } from '../../../prisma/prisma.service';
+import {
+  buildCatalogWhere,
+  CatalogAttrFilters,
+} from '../product-filter.util';
+import { ProductAttributeValueWithRelations } from './product-attribute-value.repository';
 
 const notDeleted: Prisma.ProductWhereInput = { deletedAt: null };
 
@@ -25,6 +30,32 @@ const productInclude = {
   specifications: {
     orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
   },
+  attributeValues: {
+    include: {
+      attribute: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          inputType: true,
+          isRequired: true,
+          categoryId: true,
+        },
+      },
+      option: {
+        select: {
+          id: true,
+          label: true,
+          value: true,
+          attributeId: true,
+        },
+      },
+    },
+    orderBy: [
+      { attribute: { sortOrder: 'asc' as const } },
+      { option: { sortOrder: 'asc' as const } },
+    ],
+  },
 } satisfies Prisma.ProductInclude;
 
 export type ProductWithRelations = Product & {
@@ -32,6 +63,7 @@ export type ProductWithRelations = Product & {
   category: { id: string; name: string; slug: string };
   images: ProductImage[];
   specifications: ProductSpecification[];
+  attributeValues: ProductAttributeValueWithRelations[];
 };
 
 @Injectable()
@@ -276,40 +308,18 @@ export class ProductRepository extends BaseRepository<
     limit: number;
     search?: string;
     status?: ProductStatus;
-    brandId?: string;
+    brandIds?: string[];
     categoryId?: string;
     isFeatured?: boolean;
     lowStockOnly?: boolean;
+    minPrice?: number;
+    maxPrice?: number;
+    inStock?: boolean;
+    attrs?: CatalogAttrFilters;
   }): Promise<{ items: ProductWithRelations[]; total: number }> {
-    const {
-      page,
-      limit,
-      search,
-      status,
-      brandId,
-      categoryId,
-      isFeatured,
-      lowStockOnly,
-    } = params;
+    const { page, limit, lowStockOnly, ...filters } = params;
 
-    const where: Prisma.ProductWhereInput = {
-      ...notDeleted,
-      ...(status ? { status } : {}),
-      ...(brandId ? { brandId } : {}),
-      ...(categoryId ? { categoryId } : {}),
-      ...(isFeatured !== undefined ? { isFeatured } : {}),
-      ...(search
-        ? {
-            OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { slug: { contains: search, mode: 'insensitive' } },
-              { sku: { contains: search, mode: 'insensitive' } },
-              { barcode: { contains: search, mode: 'insensitive' } },
-              { description: { contains: search, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-    };
+    const where: Prisma.ProductWhereInput = buildCatalogWhere(filters);
 
     if (lowStockOnly) {
       const lowStockRows = await this.prisma.$queryRaw<{ id: string }[]>`

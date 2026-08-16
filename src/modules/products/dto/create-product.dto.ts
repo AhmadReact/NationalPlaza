@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -13,8 +15,10 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 import { ProductStatus } from '../../../generated/prisma/client';
+import { ProductAttributeValueInputDto } from './product-attribute.dto';
 
 export class CreateProductDto {
   @ApiProperty({ example: 'Wireless Bluetooth Headphones' })
@@ -127,4 +131,16 @@ export class CreateProductDto {
   )
   @IsEnum(ProductStatus)
   status?: ProductStatus;
+
+  @ApiPropertyOptional({
+    type: [ProductAttributeValueInputDto],
+    description:
+      'Optional category-filter values (Capacity, Type, etc.). Must belong to categoryId.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => ProductAttributeValueInputDto)
+  attributeValues?: ProductAttributeValueInputDto[];
 }

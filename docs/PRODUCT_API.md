@@ -3,7 +3,7 @@
 Base URL: `{HOST}/api`  
 Auth header (staff write ops): `Authorization: Bearer <access_token>`  
 Staff roles for most writes: `ADMIN` | `MANAGER` | `SALES`  
-Swagger: `{HOST}/docs` (tags: **Products**, **Product Images**, **Product Specifications**)
+Swagger: `{HOST}/docs` (tags: **Products**, **Product Images**, **Product Specifications**, **Product Attributes**, **Category Attributes**, **Categories**)
 
 ---
 
@@ -85,6 +85,7 @@ Images are **not** accepted on product create. Upload only after the product exi
 | `lowStock` | no | int | ≥ 0, default `5` |
 | `isFeatured` | no | boolean | default `false` |
 | `status` | no | enum | `ACTIVE` \| `INACTIVE`, default `ACTIVE` |
+| `attributeValues` | no | array | Category-filter values; each `{ attributeId, optionIds[] }` must belong to `categoryId` |
 
 **Example request**
 
@@ -129,6 +130,7 @@ Images are **not** accepted on product create. Upload only after the product exi
   images: ProductImage[];
   thumbnail: ProductImage | null;
   specifications: ProductSpecification[];
+  attributeValues: ProductAttributeValue[];
   createdAt: string;
   updatedAt: string;
 }
@@ -151,14 +153,20 @@ Images are **not** accepted on product create. Upload only after the product exi
 | `limit` | `20` | 1–100 |
 | `search` | — | name, slug, sku, barcode, description |
 | `status` | — | `ACTIVE` \| `INACTIVE` |
-| `brandId` | — | UUID |
+| `brandId` | — | UUID; repeat or comma-separate for multiple brands |
 | `categoryId` | — | UUID |
+| `minPrice` | — | Effective price (`salePrice ?? price`) ≥ |
+| `maxPrice` | — | Effective price (`salePrice ?? price`) ≤ |
+| `inStock` | — | `true` → stock > 0 |
+| `attrs[slug]` | — | Category attribute option **value** slugs. Repeat or comma-separate. Example: `attrs[capacity]=1-5-ton&attrs[type]=split` |
 | `isFeatured` | — | `true` / `false` |
 | `lowStockOnly` | — | `true` → stock ≤ lowStock |
 
-**Example:** `GET /api/products?page=1&limit=20&status=ACTIVE&brandId=…`
+**Example:** `GET /api/products?page=1&limit=20&status=ACTIVE&categoryId=…&attrs[capacity]=1-5-ton&inStock=true`
 
 `data` = `Product[]`, pagination in `meta`.
+
+Storefront collection pages should load sidebar options from `GET /api/categories/slug/:slug/filters` (see **4. Category filters**), then list products with the same query params.
 
 ---
 
@@ -452,6 +460,152 @@ Partial: `name`, `value`, `sortOrder` optional.
 
 ---
 
+## 4. Category filter attributes
+
+Different categories have different sidebar filters (ACs: Capacity / Type; refrigerators: Size). Specs (`/specifications`) stay as free-text product details. **Do not use specs as shop filters.**
+
+Swagger tags: **Category Attributes**, **Product Attributes**, **Categories**.
+
+### 4.1 Create attribute on a category
+
+| | |
+|---|---|
+| **Method** | `POST /api/categories/:categoryId/attributes` |
+| **Auth** | Bearer + ADMIN / MANAGER / SALES |
+
+```json
+{
+  "name": "Capacity",
+  "slug": "capacity",
+  "inputType": "SELECT",
+  "isFilterable": true,
+  "isRequired": false,
+  "sortOrder": 0,
+  "options": [
+    { "label": "1.0 Ton", "value": "1-0-ton" },
+    { "label": "1.5 Ton", "value": "1-5-ton" },
+    { "label": "2.0 Ton", "value": "2-0-ton" }
+  ]
+}
+```
+
+`inputType`: `SELECT` | `MULTI_SELECT` | `BOOLEAN` (BOOLEAN/SELECT = one option per product).
+
+Max 20 attributes per category, 50 options per attribute. `slug` / option `value` auto-generated from name/label when omitted.
+
+### 4.2 List attributes for a category
+
+| | |
+|---|---|
+| **Method** | `GET /api/categories/:categoryId/attributes` |
+| **Auth** | Public |
+
+Use this on the admin product form after the user picks a category.
+
+### 4.3 Update / delete / reorder attributes
+
+| Method | Path | Auth |
+|--------|------|------|
+| `PATCH` | `/api/categories/:categoryId/attributes/reorder` | Staff |
+| `PATCH` | `/api/categories/:categoryId/attributes/:attributeId` | Staff |
+| `DELETE` | `/api/categories/:categoryId/attributes/:attributeId` | Staff |
+
+Delete cascades to options and product values.
+
+### 4.4 Attribute options
+
+| Method | Path | Auth |
+|--------|------|------|
+| `POST` | `/api/categories/:categoryId/attributes/:attributeId/options` | Staff |
+| `PATCH` | `/api/categories/:categoryId/attributes/:attributeId/options/reorder` | Staff |
+| `PATCH` | `/api/categories/:categoryId/attributes/:attributeId/options/:optionId` | Staff |
+| `DELETE` | `/api/categories/:categoryId/attributes/:attributeId/options/:optionId` | Staff |
+
+### 4.5 Set values on a product
+
+| | |
+|---|---|
+| **Method** | `PUT /api/products/:productId/attributes` |
+| **Auth** | Bearer + ADMIN / MANAGER / SALES |
+
+```json
+{
+  "items": [
+    { "attributeId": "…", "optionIds": ["…"] }
+  ]
+}
+```
+
+Also accepted on `POST /api/products` and `PATCH /api/products/:id` as `attributeValues`. Changing `categoryId` without sending `attributeValues` **clears** old values.
+
+| | |
+|---|---|
+| **Method** | `GET /api/products/:productId/attributes` |
+| **Auth** | Public |
+
+`ProductAttributeValue` shape:
+
+```ts
+{
+  id: string;
+  productId: string;
+  attributeId: string;
+  optionId: string;
+  attribute: { id: string; name: string; slug: string; inputType: "SELECT" | "MULTI_SELECT" | "BOOLEAN" };
+  option: { id: string; label: string; value: string };
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+---
+
+## 5. Storefront collection filters
+
+| | |
+|---|---|
+| **Method** | `GET /api/categories/slug/:slug/filters` |
+| **Auth** | Public |
+| **Alt** | `GET /api/categories/:id/filters` |
+
+Pass the **same** selected filters as the product list so option counts stay accurate:
+
+| Param | Notes |
+|-------|--------|
+| `brandId` | Repeat or comma-separate |
+| `minPrice` / `maxPrice` | Effective price range |
+| `inStock` | `true` / `false` |
+| `status` | Defaults to `ACTIVE` |
+| `attrs[slug]` | Same as product list |
+
+**`data` shape**
+
+```ts
+{
+  category: { id: string; name: string; slug: string };
+  price: { min: number | null; max: number | null };
+  filters: Array<{
+    source: "brand" | "availability" | "attribute";
+    id: string | null;
+    slug: string;
+    name: string;
+    inputType: "SELECT" | "MULTI_SELECT" | "BOOLEAN";
+    options: Array<{
+      id: string | null;
+      value: string;
+      label: string;
+      count: number;
+    }>;
+  }>;
+}
+```
+
+- Brand `value` is the brand **id** (use as `brandId` on product list).
+- Attribute option `value` is the option slug (use as `attrs[capacity]=1-5-ton`).
+- Availability: `inStock=true`. Option count `0` means hide or disable.
+
+---
+
 ## Quick reference table
 
 | Method | Path | Auth |
@@ -476,6 +630,19 @@ Partial: `name`, `value`, `sortOrder` optional.
 | `PATCH` | `/api/products/:productId/specifications/reorder` | Staff |
 | `PATCH` | `/api/products/:productId/specifications/:specificationId` | Staff |
 | `DELETE` | `/api/products/:productId/specifications/:specificationId` | Staff |
+| `GET` | `/api/products/:productId/attributes` | Public |
+| `PUT` | `/api/products/:productId/attributes` | Staff |
+| `GET` | `/api/categories/:categoryId/attributes` | Public |
+| `POST` | `/api/categories/:categoryId/attributes` | Staff |
+| `PATCH` | `/api/categories/:categoryId/attributes/reorder` | Staff |
+| `PATCH` | `/api/categories/:categoryId/attributes/:attributeId` | Staff |
+| `DELETE` | `/api/categories/:categoryId/attributes/:attributeId` | Staff |
+| `POST` | `/api/categories/:categoryId/attributes/:attributeId/options` | Staff |
+| `PATCH` | `/api/categories/:categoryId/attributes/:attributeId/options/reorder` | Staff |
+| `PATCH` | `/api/categories/:categoryId/attributes/:attributeId/options/:optionId` | Staff |
+| `DELETE` | `/api/categories/:categoryId/attributes/:attributeId/options/:optionId` | Staff |
+| `GET` | `/api/categories/slug/:slug/filters` | Public |
+| `GET` | `/api/categories/:id/filters` | Public |
 
 **Staff** = `ADMIN` \| `MANAGER` \| `SALES` unless noted.
 

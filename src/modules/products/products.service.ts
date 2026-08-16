@@ -15,6 +15,8 @@ import { ProductResponseDto } from './dto/product-response.dto';
 import { ProductSpecificationResponseDto } from './dto/product-specification-response.dto';
 import { QueryProductsDto } from './dto/query-products.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { ProductAttributesService } from './product-attributes.service';
+import { ProductAttributeValueRepository } from './repositories/product-attribute-value.repository';
 import {
   ProductRepository,
   ProductWithRelations,
@@ -26,6 +28,8 @@ export class ProductsService {
     private readonly productRepository: ProductRepository,
     private readonly brandRepository: BrandRepository,
     private readonly categoryRepository: CategoryRepository,
+    private readonly productAttributesService: ProductAttributesService,
+    private readonly attributeValueRepository: ProductAttributeValueRepository,
   ) {}
 
   async create(dto: CreateProductDto) {
@@ -51,8 +55,15 @@ export class ProductsService {
     await this.requireCategory(dto.categoryId);
     this.assertSalePriceValid(dto.price, dto.salePrice);
 
+    const attributeRows = dto.attributeValues
+      ? await this.productAttributesService.validateAndFlatten(
+          dto.categoryId,
+          dto.attributeValues,
+        )
+      : [];
+
     try {
-      const product = await this.productRepository.createWithWarehouseStock({
+      const created = await this.productRepository.createWithWarehouseStock({
         name,
         slug,
         sku,
@@ -75,6 +86,16 @@ export class ProductsService {
         category: { connect: { id: dto.categoryId } },
       });
 
+      if (attributeRows.length > 0) {
+        await this.attributeValueRepository.replaceAll(
+          created.id,
+          attributeRows,
+        );
+      }
+
+      const product =
+        (await this.productRepository.findById(created.id)) ?? created;
+
       return ApiResponse.created(
         this.toProductResponse(product),
         'Product created successfully',
@@ -87,16 +108,21 @@ export class ProductsService {
   async findAll(query: QueryProductsDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
+    this.assertPriceRange(query.minPrice, query.maxPrice);
 
     const { items, total } = await this.productRepository.findPaginated({
       page,
       limit,
       search: query.search?.trim(),
       status: query.status,
-      brandId: query.brandId,
+      brandIds: query.brandId,
       categoryId: query.categoryId,
       isFeatured: query.isFeatured,
       lowStockOnly: query.lowStockOnly,
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
+      inStock: query.inStock,
+      attrs: query.attrs,
     });
 
     return ApiResponse.paginated(
@@ -163,10 +189,22 @@ export class ProductsService {
       data.brand = { connect: { id: dto.brandId } };
     }
 
+    const nextCategoryId = dto.categoryId ?? existing.categoryId;
+    const categoryChanged =
+      dto.categoryId !== undefined && dto.categoryId !== existing.categoryId;
+
     if (dto.categoryId !== undefined) {
       await this.requireCategory(dto.categoryId);
       data.category = { connect: { id: dto.categoryId } };
     }
+
+    const attributeRows =
+      dto.attributeValues !== undefined
+        ? await this.productAttributesService.validateAndFlatten(
+            nextCategoryId,
+            dto.attributeValues,
+          )
+        : null;
 
     const nextPrice =
       dto.price !== undefined ? dto.price : Number(existing.price);
@@ -211,7 +249,7 @@ export class ProductsService {
     }
 
     try {
-      const product =
+      const updated =
         dto.stock !== undefined
           ? await this.productRepository.updateWithWarehouseStock(
               id,
@@ -219,6 +257,15 @@ export class ProductsService {
               dto.stock,
             )
           : await this.productRepository.update(id, data);
+
+      if (attributeRows) {
+        await this.attributeValueRepository.replaceAll(id, attributeRows);
+      } else if (categoryChanged) {
+        await this.attributeValueRepository.deleteByProductId(id);
+      }
+
+      const product =
+        (await this.productRepository.findById(id)) ?? updated;
 
       return ApiResponse.updated(
         this.toProductResponse(product),
@@ -324,6 +371,16 @@ export class ProductsService {
     }
   }
 
+  private assertPriceRange(minPrice?: number, maxPrice?: number): void {
+    if (
+      minPrice !== undefined &&
+      maxPrice !== undefined &&
+      minPrice > maxPrice
+    ) {
+      throw new BadRequestException('minPrice cannot be greater than maxPrice');
+    }
+  }
+
   private rethrowStockSyncError(error: unknown): never {
     if (error instanceof Error && error.message === 'NO_DEFAULT_WAREHOUSE') {
       throw new BadRequestException(
@@ -386,6 +443,9 @@ export class ProductsService {
     const specifications = (product.specifications ?? []).map((specification) =>
       this.toSpecificationResponse(specification),
     );
+    const attributeValues = (product.attributeValues ?? []).map((value) =>
+      this.productAttributesService.toResponse(value),
+    );
 
     return {
       id: product.id,
@@ -409,6 +469,7 @@ export class ProductsService {
       images,
       thumbnail,
       specifications,
+      attributeValues,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
     };

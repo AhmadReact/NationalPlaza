@@ -35,7 +35,10 @@ export class ProductsController {
 
   @Public()
   @Get()
-  @ApiOperation({ summary: 'List products with pagination and filters' })
+  @ApiOperation({
+    summary:
+      'List products with pagination and filters (brand, category, price, stock, category attributes)',
+  })
   findAll(@Query() query: QueryProductsDto) {
     return this.productsService.findAll(query);
   }
