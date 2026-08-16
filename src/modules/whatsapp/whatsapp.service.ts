@@ -29,6 +29,7 @@ import {
 import { maskPhoneNumber, normalizePhoneNumber } from './utils/phone.util';
 import {
   formatOrderDate,
+  formatOrderTotal,
   sanitizeErrorMessage,
   sanitizeTemplateParam,
 } from './utils/sanitize.util';
@@ -202,7 +203,12 @@ export class WhatsAppService {
       parameters: [
         order.shippingFullName,
         order.orderNumber,
-        this.estimatedDelivery(order),
+        formatOrderTotal(order.total),
+        formatOrderDate(
+          order.createdAt instanceof Date
+            ? order.createdAt
+            : new Date(order.createdAt),
+        ),
       ],
       forceRetry,
     });
@@ -674,16 +680,6 @@ export class WhatsAppService {
       this.configService.get<string>('whatsapp.phoneNumberId')?.trim() &&
       this.configService.get<string>('whatsapp.businessAccountId')?.trim(),
     );
-  }
-
-  private estimatedDelivery(order: OrderNotificationPayload): string {
-    const created =
-      order.createdAt instanceof Date
-        ? order.createdAt
-        : new Date(order.createdAt);
-    const estimate = new Date(created.getTime());
-    estimate.setUTCDate(estimate.getUTCDate() + 3);
-    return formatOrderDate(estimate);
   }
 
   private getTemplateName(

@@ -58,15 +58,30 @@ Business-initiated order alerts **must** use approved templates. Template **name
 
 ### `order_confirmation` — `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE`
 
-If you use Meta’s sample template `jaspers_market_order_confirmation_v1` (`en_US`, Approved), the backend sends **3** body variables:
+Approved National Electronics template body uses **4** variables. The backend sends:
 
 | Var | Value |
 |---|---|
 | `{{1}}` | Customer name |
 | `{{2}}` | Order number |
-| `{{3}}` | Estimated delivery date (`YYYY-MM-DD`, order date + 3 days) |
+| `{{3}}` | Order total (formatted) |
+| `{{4}}` | Order date (`YYYY-MM-DD`) |
 
-Your own `order_confirmation` template is currently **Pending** with language **English (`en`)**. Do not send it until it is Approved, and then set `WHATSAPP_TEMPLATE_LANGUAGE=en`.
+Example:
+
+```
+Hello {{1}},
+
+Your order #{{2}} has been confirmed.
+
+Order total: {{3}}
+
+Order date: {{4}}
+
+Thank you for shopping with National Electronics.
+```
+
+Language must match `WHATSAPP_TEMPLATE_LANGUAGE` (`en` is not `en_US`).
 
 ### `order_status_update` — `WHATSAPP_ORDER_STATUS_TEMPLATE`
 
