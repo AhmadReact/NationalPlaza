@@ -156,7 +156,7 @@ No extra email call from the frontend when status changes. The existing status P
 
 Order statuses (do not invent others):
 
-`PENDING` → `PAID` → `PACKED` → `SHIPPED` → `DELIVERED`  
+`PENDING` → `CONFIRMED` → `SHIPPED` → `DELIVERED`  
 also `CANCELLED` / `RETURNED` where allowed.
 
 Same status saved again = no-op = **no** new email (except `SHIPPED` tracking update still does **not** resend if a shipped email already succeeded).
@@ -171,14 +171,21 @@ Content-Type: application/json
 
 ```json
 {
+  "status": "CONFIRMED",
+  "shippingAmount": 250
+}
+```
+
+`shippingAmount` is required when confirming. When admin selects `SHIPPED`, collect courier / tracking **in the same request** (same UX as WhatsApp).
+
+```json
+{
   "status": "SHIPPED",
   "courier": "Leopards",
   "trackingNumber": "123456789",
   "trackingUrl": "https://track.example.com/123456789"
 }
 ```
-
-When admin selects `SHIPPED`, collect courier / tracking **in the same request** (same UX as WhatsApp).
 
 After success, toast something like:
 
@@ -188,9 +195,8 @@ Do not wait for Resend. Do not show Resend message IDs to customers.
 
 | Status | Email the backend sends |
 |---|---|
-| Order created (`PENDING`) | confirmation |
-| `PAID` | status update (“Confirmed”) |
-| `PACKED` | status update (“Processing”) |
+| Order created (`PENDING`) | placed (“we will confirm your order”) |
+| `CONFIRMED` | status update (“Confirmed”) with shipping + total |
 | `SHIPPED` | shipped (courier + tracking if present) |
 | `DELIVERED` | delivered |
 | `CANCELLED` | cancelled (`notes` used as reason when set) |

@@ -79,7 +79,7 @@ Do not add Meta SDK, WhatsApp Business JS, or deep links that send messages as t
 
 Order statuses (do not invent others):
 
-`PENDING` → `PAID` → `PACKED` → `SHIPPED` → `DELIVERED`  
+`PENDING` → `CONFIRMED` → `SHIPPED` → `DELIVERED`  
 also `CANCELLED` / `RETURNED` where allowed.
 
 Same status saved again = no-op = **no** WhatsApp message.
@@ -121,7 +121,8 @@ Body:
 
 | Field | Required | Notes |
 |---|---|---|
-| `status` | yes | `PENDING \| PAID \| PACKED \| SHIPPED \| DELIVERED \| CANCELLED \| RETURNED` |
+| `status` | yes | `PENDING \| CONFIRMED \| SHIPPED \| DELIVERED \| CANCELLED \| RETURNED` |
+| `shippingAmount` | **yes when confirming** | Required for `PENDING` → `CONFIRMED` |
 | `courier` | no | Shipping provider |
 | `trackingNumber` | no | Tracking id |
 | `trackingUrl` | no | Public https URL |
@@ -130,6 +131,17 @@ Load allowed next statuses from:
 
 ```http
 GET /api/orders/statuses
+```
+
+### UX for CONFIRMED
+
+When admin selects `CONFIRMED`, show a shipping amount input **before** submit, then:
+
+```json
+{
+  "status": "CONFIRMED",
+  "shippingAmount": 250
+}
 ```
 
 ### UX for SHIPPED
@@ -150,7 +162,7 @@ Do not wait for Meta. Do not show Meta message IDs to customers.
 
 ### Other status changes
 
-- `PAID` / `PACKED` / `RETURNED` → backend sends status-update template
+- `CONFIRMED` / `RETURNED` → backend sends status-update template
 - `DELIVERED` → delivered template
 - `CANCELLED` → cancelled template (not if already `CANCELLED`)
 
@@ -252,7 +264,7 @@ Authorization: Bearer <admin_token>
 | `page` | `1` | ≥ 1 |
 | `limit` | `20` | 1–100 |
 | `status` | — | `PENDING` \| `SENT` \| `FAILED` |
-| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_PAID` \| `ORDER_PACKED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` |
+| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_CONFIRMED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` |
 | `orderId` | — | Order UUID |
 | `search` | — | Order number or phone digits |
 
@@ -317,8 +329,7 @@ type WhatsAppNotification = {
   phoneNumber: string;
   eventType:
     | "ORDER_CONFIRMATION"
-    | "ORDER_PAID"
-    | "ORDER_PACKED"
+    | "ORDER_CONFIRMED"
     | "ORDER_SHIPPED"
     | "ORDER_DELIVERED"
     | "ORDER_CANCELLED"
@@ -336,8 +347,7 @@ type WhatsAppNotification = {
 type UpdateOrderStatusRequest = {
   status:
     | "PENDING"
-    | "PAID"
-    | "PACKED"
+    | "CONFIRMED"
     | "SHIPPED"
     | "DELIVERED"
     | "CANCELLED"
@@ -345,6 +355,7 @@ type UpdateOrderStatusRequest = {
   courier?: string;
   trackingNumber?: string;
   trackingUrl?: string;
+  shippingAmount?: number;
 };
 ```
 

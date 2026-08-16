@@ -390,21 +390,12 @@ export class WhatsAppService {
       case WhatsAppEventType.ORDER_CANCELLED:
         await this.sendOrderCancelled(order, true);
         return;
-      case WhatsAppEventType.ORDER_PAID:
+      case WhatsAppEventType.ORDER_CONFIRMED:
         await this.dispatchStatusTemplate(
           order,
           existing.eventType,
           OrderStatus.PENDING,
-          OrderStatus.PAID,
-          true,
-        );
-        return;
-      case WhatsAppEventType.ORDER_PACKED:
-        await this.dispatchStatusTemplate(
-          order,
-          existing.eventType,
-          OrderStatus.PAID,
-          OrderStatus.PACKED,
+          OrderStatus.CONFIRMED,
           true,
         );
         return;
@@ -646,10 +637,8 @@ export class WhatsAppService {
 
   private eventTypeForStatus(status: OrderStatus): WhatsAppEventType | null {
     switch (status) {
-      case OrderStatus.PAID:
-        return WhatsAppEventType.ORDER_PAID;
-      case OrderStatus.PACKED:
-        return WhatsAppEventType.ORDER_PACKED;
+      case OrderStatus.CONFIRMED:
+        return WhatsAppEventType.ORDER_CONFIRMED;
       case OrderStatus.SHIPPED:
         return WhatsAppEventType.ORDER_SHIPPED;
       case OrderStatus.DELIVERED:

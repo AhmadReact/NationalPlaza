@@ -81,7 +81,7 @@ export class OrdersController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Cancel own order (PENDING or PAID only)',
+    summary: 'Cancel own order (PENDING or CONFIRMED only)',
   })
   cancelMyOrder(
     @CurrentUser() user: AuthenticatedUser,
@@ -127,7 +127,7 @@ export class OrdersController {
   @ApiOperation({
     summary: 'Update order status (admin)',
     description:
-      'Lifecycle: PENDING → PAID → PACKED → SHIPPED → DELIVERED. Also CANCELLED / RETURNED where allowed.',
+      'Lifecycle: PENDING → CONFIRMED → SHIPPED → DELIVERED. Also CANCELLED / RETURNED where allowed. shippingAmount is required when confirming.',
   })
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
@@ -137,6 +137,7 @@ export class OrdersController {
       courier: dto.courier?.trim() || undefined,
       trackingNumber: dto.trackingNumber?.trim() || undefined,
       trackingUrl: dto.trackingUrl?.trim() || undefined,
+      shippingAmount: dto.shippingAmount,
     });
   }
 }

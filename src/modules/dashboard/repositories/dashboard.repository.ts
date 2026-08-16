@@ -2,10 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { OrderStatus, Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 
-/** Orders counted toward revenue (paid through delivered). */
-const REVENUE_STATUS_SQL = Prisma.raw(
-  `('PAID', 'PACKED', 'SHIPPED', 'DELIVERED')`,
-);
+/** Orders counted toward revenue (confirmed through delivered). */
+const REVENUE_STATUS_SQL = Prisma.raw(`('CONFIRMED', 'SHIPPED', 'DELIVERED')`);
 
 export type DateRange = {
   from: Date;
@@ -41,8 +39,7 @@ export type LowStockRow = {
 };
 
 export const REVENUE_ORDER_STATUSES: OrderStatus[] = [
-  OrderStatus.PAID,
-  OrderStatus.PACKED,
+  OrderStatus.CONFIRMED,
   OrderStatus.SHIPPED,
   OrderStatus.DELIVERED,
 ];

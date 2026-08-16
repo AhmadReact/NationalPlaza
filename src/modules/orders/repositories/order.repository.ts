@@ -21,6 +21,11 @@ export type OrderShippingFields = {
   trackingUrl?: string | null;
 };
 
+export type OrderAmountFields = {
+  shippingAmount: number;
+  total: number;
+};
+
 const orderInclude = {
   items: {
     orderBy: { createdAt: 'asc' as const },
@@ -250,7 +255,11 @@ export class OrderRepository extends BaseRepository<
   async updateStatus(
     id: string,
     status: OrderStatus,
-    options?: { restoreStock?: boolean; shipping?: OrderShippingFields },
+    options?: {
+      restoreStock?: boolean;
+      shipping?: OrderShippingFields;
+      amounts?: OrderAmountFields;
+    },
   ): Promise<OrderWithItems> {
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.order.findUnique({
@@ -347,6 +356,17 @@ export class OrderRepository extends BaseRepository<
             : {}),
           ...(options?.shipping?.trackingUrl !== undefined
             ? { trackingUrl: options.shipping.trackingUrl }
+            : {}),
+          ...(options?.amounts
+            ? {
+                shippingAmount: new Prisma.Decimal(
+                  options.amounts.shippingAmount,
+                ),
+                deliveryMethodPrice: new Prisma.Decimal(
+                  options.amounts.shippingAmount,
+                ),
+                total: new Prisma.Decimal(options.amounts.total),
+              }
             : {}),
         },
         include: orderInclude,

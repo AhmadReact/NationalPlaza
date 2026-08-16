@@ -217,14 +217,16 @@ describe('EmailService', () => {
     expect(payload.to).toBe('ahmad@example.com');
     expect(payload.from).toContain('orders@nationalshop.com');
     expect(payload.subject).toBe(
-      'Order Confirmation - National Electronics - #NE-10025',
+      'Order Placed - National Electronics - #NE-10025',
     );
     expect(payload.html).toContain('Samsung Galaxy S24');
     expect(payload.html).toContain('NE-10025');
     expect(payload.html).toContain(
       'https://nationalshop.com/orders/11111111-1111-1111-1111-111111111111',
     );
-    expect(payload.text).toContain('Thank you for your order');
+    expect(payload.text).toContain(
+      'Your order has been placed and we will confirm your order',
+    );
     expect(options.idempotencyKey).toBe(
       'order-confirmation-11111111-1111-1111-1111-111111111111',
     );
@@ -256,15 +258,15 @@ describe('EmailService', () => {
     expect(logs.join('\n')).not.toContain(API_KEY);
   });
 
-  it('sends a status email for PAID / confirmed orders', async () => {
+  it('sends a status email for confirmed orders', async () => {
     repository.findOrderEmailContext.mockResolvedValue(
-      makeContext({ status: OrderStatus.PAID }),
+      makeContext({ status: OrderStatus.CONFIRMED }),
     );
 
     await service.sendOrderStatusUpdate(
-      makeOrder({ status: OrderStatus.PAID }),
+      makeOrder({ status: OrderStatus.CONFIRMED }),
       OrderStatus.PENDING,
-      OrderStatus.PAID,
+      OrderStatus.CONFIRMED,
     );
 
     const [payload, options] = resend.emails.send.mock.calls[0] as [
@@ -276,7 +278,7 @@ describe('EmailService', () => {
     expect(payload.subject).toContain('Confirmed');
     expect(payload.html).toContain('Confirmed');
     expect(options.idempotencyKey).toBe(
-      'order-status-11111111-1111-1111-1111-111111111111-PAID',
+      'order-status-11111111-1111-1111-1111-111111111111-CONFIRMED',
     );
   });
 

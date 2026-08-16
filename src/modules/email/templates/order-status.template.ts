@@ -1,7 +1,12 @@
 import { OrderStatus } from '../../../generated/prisma/client';
 import { EmailBrand, OrderEmailContext, RenderedEmail } from '../email.types';
 import { kvRow, sectionHeading, wrapEmailLayout } from './email-layout';
-import { escapeHtml, formatOrderDate, formatStatusLabel } from './format';
+import {
+  escapeHtml,
+  formatMoney,
+  formatOrderDate,
+  formatStatusLabel,
+} from './format';
 
 export function renderOrderStatusEmail(
   data: OrderEmailContext,
@@ -12,6 +17,12 @@ export function renderOrderStatusEmail(
   const statusLabel = formatStatusLabel(data.status);
   const subject = `Order Update - ${brand.name} - #${data.orderNumber} is ${statusLabel}`;
   const message = statusMessage(data.status);
+
+  const confirmedTotals =
+    data.status === OrderStatus.CONFIRMED
+      ? `${kvRow('Shipping', formatMoney(data.shippingAmount), brand)}
+                ${kvRow('Total', formatMoney(data.total), brand)}`
+      : '';
 
   const html = wrapEmailLayout({
     brand,
@@ -27,6 +38,7 @@ export function renderOrderStatusEmail(
                 ${kvRow('Current status', statusLabel, brand)}
                 ${previousStatus ? kvRow('Previous status', formatStatusLabel(previousStatus), brand) : ''}
                 ${kvRow('Updated', formatOrderDate(data.updatedAt), brand)}
+                ${confirmedTotals}
               </table>
     `,
     cta: { label: 'View Order', url: orderUrl },
@@ -45,6 +57,12 @@ export function renderOrderStatusEmail(
       ? `Previous status: ${formatStatusLabel(previousStatus)}`
       : '',
     `Updated: ${formatOrderDate(data.updatedAt)}`,
+    data.status === OrderStatus.CONFIRMED
+      ? `Shipping: ${formatMoney(data.shippingAmount)}`
+      : '',
+    data.status === OrderStatus.CONFIRMED
+      ? `Total: ${formatMoney(data.total)}`
+      : '',
     '',
     `View order: ${orderUrl}`,
     '',
@@ -63,11 +81,9 @@ export function renderOrderStatusEmail(
 function statusMessage(status: OrderStatus): string {
   switch (status) {
     case OrderStatus.PENDING:
-      return 'We have received your order and it is waiting to be confirmed.';
-    case OrderStatus.PAID:
-      return 'Your order has been confirmed. We are getting it ready.';
-    case OrderStatus.PACKED:
-      return 'Your order is being processed and packed for shipment.';
+      return 'Your order has been placed and we will confirm your order.';
+    case OrderStatus.CONFIRMED:
+      return 'Your order has been confirmed. Shipping charges have been added to your total.';
     case OrderStatus.SHIPPED:
       return 'Your order has been shipped.';
     case OrderStatus.DELIVERED:

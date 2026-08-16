@@ -248,8 +248,23 @@ export class OrderSummaryDto {
   @ApiProperty({ example: 'Express Shipping' })
   deliveryMethodName!: string;
 
-  @ApiProperty({ example: 12.99 })
+  @ApiProperty({
+    example: 0,
+    description:
+      'Always 0 at checkout. Staff enter shipping when confirming the order.',
+  })
   shippingAmount!: number;
+
+  @ApiProperty({
+    example: true,
+    description: 'True until staff confirm the order and enter shipping.',
+  })
+  shippingPending!: boolean;
+
+  @ApiProperty({
+    example: 'Our representative will tell you the shipping charges.',
+  })
+  shippingMessage!: string;
 
   @ApiProperty({
     example: 0.08,
@@ -266,7 +281,11 @@ export class OrderSummaryDto {
   })
   taxableAmount!: number;
 
-  @ApiProperty({ example: 326.16 })
+  @ApiProperty({
+    example: 313.17,
+    description:
+      'taxable + tax. Shipping is added when staff confirm the order.',
+  })
   total!: number;
 
   @ApiProperty({ type: CheckoutAddressSnapshotDto })

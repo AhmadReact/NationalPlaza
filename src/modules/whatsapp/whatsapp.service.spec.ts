@@ -168,7 +168,7 @@ describe('WhatsAppService', () => {
         trackingNumber: '123456789',
         trackingUrl: 'https://track.example.com/123456789',
       }),
-      OrderStatus.PACKED,
+      OrderStatus.CONFIRMED,
       OrderStatus.SHIPPED,
     );
     expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(

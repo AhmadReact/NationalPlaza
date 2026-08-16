@@ -331,6 +331,10 @@ GET /api/cart/guest/{guestToken}
 
 Use `data.items`, `data.itemCount`, `data.subtotal` to render the cart.
 
+Cart has **no shipping amount**. Do not calculate shipping on this page. Show:
+
+> Our representative will tell you the shipping charges.
+
 | User action | API |
 |-------------|-----|
 | Change quantity | `PATCH …/items/:productId` body `{ "quantity": 2 }` |
@@ -426,22 +430,11 @@ Save returned `id` as `shippingAddressId`.
 
 #### Delivery methods
 
-`GET /api/delivery-methods` returns active methods, e.g.:
+`GET /api/delivery-methods` returns active methods. Still send `deliveryMethodId` at checkout. **Do not show `price` as a shipping fee.** On cart and checkout, show:
 
-```ts
-{
-  id: string;
-  code: string;
-  name: string;
-  description: string | null;
-  price: number;
-  estimatedDaysMin: number | null;
-  estimatedDaysMax: number | null;
-  isActive: boolean;
-}
-```
+> Our representative will tell you the shipping charges.
 
-User picks one → `deliveryMethodId`.
+Checkout totals do **not** include shipping. Staff enter shipping when they confirm the order.
 
 ---
 
@@ -483,18 +476,20 @@ Content-Type: application/json
   couponCode: string | null;
   discountAmount: number;
   deliveryMethodName: string;
-  shippingAmount: number;
+  shippingAmount: number;   // always 0 at checkout
+  shippingPending: true;
+  shippingMessage: string;  // "Our representative will tell you the shipping charges."
   taxRate: number;          // e.g. 0.08
   taxAmount: number;
   taxableAmount: number;    // max(subtotal - discount, 0)
-  total: number;            // taxable + shipping + tax
+  total: number;            // taxable + tax (no shipping yet)
   shippingAddress: { fullName, phone, line1, line2, city, state, postalCode, country };
   billingAddress: { /* same shape */ };
   billingSameAsShipping: boolean;
 }
 ```
 
-Formula: `total = taxableAmount + shippingAmount + taxAmount`.
+Formula: `total = taxableAmount + taxAmount`. Shipping is added later when staff confirm the order.
 
 ---
 
@@ -565,11 +560,11 @@ Frontend:
 | Order detail | `GET /api/customer/orders/:id` |
 | List orders | `GET /api/customer/orders?page=1&limit=20` |
 | Download PDF invoice | `GET /api/customer/orders/:id/invoice` → `application/pdf` |
-| Cancel (if still `PENDING` or `PAID`) | `POST /api/customer/orders/:id/cancel` |
+| Cancel (if still `PENDING` or `CONFIRMED`) | `POST /api/customer/orders/:id/cancel` |
 
 Invoice is **not** embedded in the place-order response — download separately.
 
-Order statuses: `PENDING` → `PAID` → `PACKED` → `SHIPPED` → `DELIVERED` (+ `CANCELLED` / `RETURNED`).
+Order statuses: `PENDING` → `CONFIRMED` → `SHIPPED` → `DELIVERED` (+ `CANCELLED` / `RETURNED`).
 
 ---
 

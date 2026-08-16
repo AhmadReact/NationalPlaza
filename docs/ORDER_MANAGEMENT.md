@@ -27,17 +27,16 @@ Related: `docs/GUEST_CHECKOUT.md`, `docs/CART_ADD_TO_CART_FLOW.md` (place order)
 ## Order status lifecycle
 
 ```
-PENDING → PAID → PACKED → SHIPPED → DELIVERED
-   │        │       │         │          │
-   └─ CANCELLED     └─ CANCELLED          └─ RETURNED
-            └─ CANCELLED        └─ RETURNED
+PENDING → CONFIRMED → SHIPPED → DELIVERED
+   │          │           │
+   └─ CANCELLED           └─ RETURNED
+              └─ CANCELLED      (also DELIVERED → RETURNED)
 ```
 
 | Status | Meaning | Terminal? |
 |--------|---------|-----------|
-| `PENDING` | Placed, awaiting payment | no |
-| `PAID` | Payment confirmed | no |
-| `PACKED` | Ready to ship | no |
+| `PENDING` | Placed; staff will call to confirm and quote shipping | no |
+| `CONFIRMED` | Staff confirmed; shipping amount stored | no |
 | `SHIPPED` | In transit | no |
 | `DELIVERED` | Completed | no (can still → `RETURNED`) |
 | `CANCELLED` | Cancelled | yes |
@@ -47,9 +46,8 @@ PENDING → PAID → PACKED → SHIPPED → DELIVERED
 
 | From | To |
 |------|-----|
-| `PENDING` | `PAID`, `CANCELLED` |
-| `PAID` | `PACKED`, `CANCELLED` |
-| `PACKED` | `SHIPPED`, `CANCELLED` |
+| `PENDING` | `CONFIRMED`, `CANCELLED` |
+| `CONFIRMED` | `SHIPPED`, `CANCELLED` |
 | `SHIPPED` | `DELIVERED`, `RETURNED` |
 | `DELIVERED` | `RETURNED` |
 | `CANCELLED` / `RETURNED` | _(none)_ |
@@ -58,7 +56,9 @@ Same status → same status is allowed (no-op).
 
 **Stock:** moving to `CANCELLED` or `RETURNED` restores inventory.
 
-**Customer cancel:** only when status is `PENDING` or `PAID`.
+**Customer cancel:** only when status is `PENDING` or `CONFIRMED`.
+
+**Shipping:** checkout stores `shippingAmount: 0`. Staff must send `shippingAmount` when confirming (`PENDING` → `CONFIRMED`). The backend then recalculates `total`.
 
 ---
 
@@ -86,6 +86,8 @@ Same object for list items and detail:
   discountAmount: number;
   deliveryMethodName: string;
   shippingAmount: number;
+  shippingPending: boolean;      // true while PENDING
+  shippingMessage: string | null; // "Our representative will tell you the shipping charges." when pending
   taxRate: number;
   taxAmount: number;
   total: number;
@@ -171,11 +173,11 @@ No body. Returns updated order (`status: CANCELLED`).
 
 | Condition | Result |
 |-----------|--------|
-| Status `PENDING` or `PAID` | Success |
-| Any other status | `400` — only PENDING/PAID can be cancelled |
+| Status `PENDING` or `CONFIRMED` | Success |
+| Any other status | `400` — only PENDING/CONFIRMED can be cancelled |
 | Wrong / missing order | `404` |
 
-**UI:** show Cancel only when `status === "PENDING" || status === "PAID"`. Confirm dialog → call → refresh detail/list.
+**UI:** show Cancel only when `status === "PENDING" || status === "CONFIRMED"`. Confirm dialog → call → refresh detail/list.
 
 ---
 
@@ -260,8 +262,8 @@ Authorization: Bearer <token>
 ```ts
 // data
 [
-  { status: "PENDING", next: ["PAID", "CANCELLED"] },
-  { status: "PAID", next: ["PACKED", "CANCELLED"] },
+  { status: "PENDING", next: ["CONFIRMED", "CANCELLED"] },
+  { status: "CONFIRMED", next: ["SHIPPED", "CANCELLED"] },
   // …
 ]
 ```
@@ -306,7 +308,7 @@ PATCH /api/orders/{id}/status
 Authorization: Bearer <token>
 Content-Type: application/json
 
-{ "status": "PACKED" }
+{ "status": "CONFIRMED", "shippingAmount": 250 }
 ```
 
 When marking `SHIPPED`, you may also set tracking fields (optional):
@@ -323,27 +325,31 @@ When marking `SHIPPED`, you may also set tracking fields (optional):
 | Field | Required | Notes |
 |-------|----------|--------|
 | `status` | yes | Enum; case-insensitive input accepted |
+| `shippingAmount` | **yes when confirming** | `>= 0`, 2 decimal places. Recalculates `total`. Required for `PENDING` → `CONFIRMED` |
 | `courier` | no | Shipping provider name |
 | `trackingNumber` | no | Courier tracking id |
 | `trackingUrl` | no | Public tracking link |
 
-Same status with no shipping-field changes is a no-op (no WhatsApp or email message). Status changes emit `order.status.changed` after the database update succeeds. `EmailOrderListener` and `WhatsAppOrderListener` handle that event independently — see `docs/EMAIL.md` and `docs/WHATSAPP.md`.
+Same status with no shipping-field / amount changes is a no-op (no WhatsApp or email message). Status changes emit `order.status.changed` after the database update succeeds. `EmailOrderListener` and `WhatsAppOrderListener` handle that event independently — see `docs/EMAIL.md` and `docs/WHATSAPP.md`.
 
-Success → updated order + message like `Order status updated to PACKED`.
+Success → updated order + message like `Order status updated to CONFIRMED`.
 
 Invalid transition → `400` with allowed list, e.g.  
-`Cannot transition order from PENDING to SHIPPED. Allowed: PAID, CANCELLED`
+`Cannot transition order from PENDING to SHIPPED. Allowed: CONFIRMED, CANCELLED`
+
+Confirm without shipping → `400` — `shippingAmount is required when confirming an order`
 
 **UI:**
 
 1. Load `GET /orders/statuses` once (cache)
 2. On detail, options = `statuses.find(s => s.status === order.status).next`
-3. On change → `PATCH` → replace local order with `data`
-4. Disable control while request in flight
+3. When moving to `CONFIRMED`, show a shipping amount input, then `PATCH` with `{ status: "CONFIRMED", shippingAmount }`
+4. On change → `PATCH` → replace local order with `data`
+5. Disable control while request in flight
 
 Suggested primary path for ops:
 
-`PENDING` → `PAID` → `PACKED` → `SHIPPED` → `DELIVERED`  
+`PENDING` → `CONFIRMED` (enter shipping) → `SHIPPED` → `DELIVERED`  
 Separate actions for `CANCELLED` / `RETURNED` with confirm (stock restores).
 
 ---
@@ -368,7 +374,7 @@ Account → Orders
   → list (filter/search optional)
   → detail
        · status timeline (visual only; customer cannot advance status)
-       · Cancel (if PENDING/PAID)
+       · Cancel (if PENDING/CONFIRMED)
        · Download invoice
 ```
 
@@ -402,8 +408,8 @@ sequenceDiagram
   FE->>API: GET /orders/statuses
   API-->>FE: order + transitions
 
-  Staff->>FE: Mark PACKED
-  FE->>API: PATCH /orders/{id}/status { status: PACKED }
+  Staff->>FE: Confirm order + shipping amount
+  FE->>API: PATCH /orders/{id}/status { status: CONFIRMED, shippingAmount: 250 }
   API-->>FE: updated order
 
   Staff->>FE: Download invoice
@@ -421,7 +427,7 @@ sequenceDiagram
 | `403` | Staff route without role/permission | Hide admin UI |
 | `404` | Order not found / not owned | Back to list |
 | `400` | Invalid status transition | Show message; refresh allowed `next` |
-| `400` | Customer cancel not PENDING/PAID | Hide cancel; refresh order |
+| `400` | Customer cancel not PENDING/CONFIRMED | Hide cancel; refresh order |
 | `400` | Validation (bad enum, page, etc.) | Fix query/body |
 
 ---

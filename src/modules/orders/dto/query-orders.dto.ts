@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsEnum,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Max,
@@ -30,7 +31,7 @@ export class QueryOrdersDto {
   @ApiPropertyOptional({
     enum: OrderStatus,
     description:
-      'PENDING | PAID | PACKED | SHIPPED | DELIVERED | CANCELLED | RETURNED',
+      'PENDING | CONFIRMED | SHIPPED | DELIVERED | CANCELLED | RETURNED',
   })
   @IsOptional()
   @Transform(({ value }) =>
@@ -48,15 +49,26 @@ export class QueryOrdersDto {
 export class UpdateOrderStatusDto {
   @ApiProperty({
     enum: OrderStatus,
-    example: OrderStatus.PACKED,
+    example: OrderStatus.CONFIRMED,
     description:
-      'PENDING | PAID | PACKED | SHIPPED | DELIVERED | CANCELLED | RETURNED',
+      'PENDING | CONFIRMED | SHIPPED | DELIVERED | CANCELLED | RETURNED',
   })
   @Transform(({ value }) =>
     typeof value === 'string' ? value.toUpperCase() : value,
   )
   @IsEnum(OrderStatus)
   status!: OrderStatus;
+
+  @ApiPropertyOptional({
+    example: 250,
+    description:
+      'Required when confirming PENDING → CONFIRMED. Recalculates order total.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  shippingAmount?: number;
 
   @ApiPropertyOptional({
     example: 'Leopards',

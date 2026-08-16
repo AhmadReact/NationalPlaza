@@ -22,7 +22,7 @@ Add these to the **backend** `.env` only. Do not put them in Next.js or any brow
 | `WHATSAPP_REQUEST_TIMEOUT_MS` | no | `10000` | HTTP timeout |
 | `WHATSAPP_MAX_RETRIES` | no | `3` | In-request retries for 429/5xx/timeouts |
 | `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` | yes (for confirmations) | — | Template name |
-| `WHATSAPP_ORDER_STATUS_TEMPLATE` | yes (for PAID/PACKED/RETURNED) | — | Template name |
+| `WHATSAPP_ORDER_STATUS_TEMPLATE` | yes (for CONFIRMED/RETURNED) | — | Template name |
 | `WHATSAPP_SHIPMENT_TEMPLATE` | yes (for SHIPPED) | — | Template name |
 | `WHATSAPP_DELIVERED_TEMPLATE` | yes (for DELIVERED) | — | Template name |
 | `WHATSAPP_CANCELLED_TEMPLATE` | yes (for CANCELLED) | — | Template name |
@@ -72,7 +72,7 @@ Example:
 ```
 Hello {{1}},
 
-Your order #{{2}} has been confirmed.
+Your order #{{2}} has been placed and we will confirm your order.
 
 Order total: {{3}}
 
@@ -83,9 +83,11 @@ Thank you for shopping with National Electronics.
 
 Language must match `WHATSAPP_TEMPLATE_LANGUAGE` (`en` is not `en_US`).
 
+If the currently approved template still says the order **has been confirmed**, create a new template with the body above and point `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` at the new name. Meta does not let you change approved body text in place.
+
 ### `order_status_update` — `WHATSAPP_ORDER_STATUS_TEMPLATE`
 
-Used for **PAID**, **PACKED**, and **RETURNED** (the statuses that exist in this project).
+Used for **CONFIRMED** and **RETURNED**.
 
 | Var | Value |
 |---|---|
@@ -278,19 +280,27 @@ Phone resolution order: shipping phone → guest phone → billing phone → use
 
 ## 6. Order status notifications
 
-Existing statuses (unchanged): `PENDING`, `PAID`, `PACKED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, `RETURNED`.
+Existing statuses: `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, `RETURNED`.
 
 | Transition | Template |
 |---|---|
-| Order created (`PENDING`) | confirmation |
-| → `PAID` | status update |
-| → `PACKED` | status update |
+| Order created (`PENDING`) | confirmation (“placed, we will confirm”) |
+| → `CONFIRMED` | status update |
 | → `SHIPPED` | shipment |
 | → `DELIVERED` | delivered |
 | → `CANCELLED` | cancelled |
 | → `RETURNED` | status update |
 
 Admin `PATCH /api/orders/:id/status` may also send:
+
+```json
+{
+  "status": "CONFIRMED",
+  "shippingAmount": 250
+}
+```
+
+`shippingAmount` is **required** when confirming. For `SHIPPED`:
 
 ```json
 {
@@ -321,7 +331,7 @@ Authorization: Bearer <admin_access_token>
 | `page` | `1` | ≥ 1 |
 | `limit` | `20` | 1–100 |
 | `status` | — | `PENDING` \| `SENT` \| `FAILED` |
-| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_PAID` \| `ORDER_PACKED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` |
+| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_CONFIRMED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` |
 | `orderId` | — | Filter by order UUID |
 | `search` | — | Matches **order number** or phone digits (min 3 digits) |
 

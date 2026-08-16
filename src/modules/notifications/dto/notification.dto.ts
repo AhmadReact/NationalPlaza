@@ -21,13 +21,13 @@ import {
 } from '../../../generated/prisma/client';
 
 export class CreateNotificationTemplateDto {
-  @ApiProperty({ example: 'ORDER_PAID' })
+  @ApiProperty({ example: 'ORDER_CONFIRMED' })
   @IsString()
   @MinLength(2)
   @MaxLength(64)
   code!: string;
 
-  @ApiProperty({ example: 'Order Paid Email' })
+  @ApiProperty({ example: 'Order Confirmed Email' })
   @IsString()
   @MinLength(2)
   @MaxLength(120)
@@ -58,7 +58,7 @@ export class CreateNotificationTemplateDto {
   subject?: string;
 
   @ApiProperty({
-    example: 'Hi {{firstName}}, your order {{orderNumber}} is paid.',
+    example: 'Hi {{firstName}}, your order {{orderNumber}} is confirmed.',
   })
   @IsString()
   @MinLength(1)

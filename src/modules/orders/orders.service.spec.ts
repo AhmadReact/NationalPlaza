@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { OrderStatus } from '../../generated/prisma/client';
 import { InvoiceService } from './invoice.service';
@@ -138,5 +138,72 @@ describe('OrdersService guest lookup', () => {
         email: 'nobody@example.com',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('OrdersService status updates', () => {
+  let service: OrdersService;
+  let orderRepository: jest.Mocked<
+    Pick<OrderRepository, 'findById' | 'updateStatus'>
+  >;
+  let eventEmitter: { emit: jest.Mock };
+
+  beforeEach(() => {
+    orderRepository = {
+      findById: jest.fn(),
+      updateStatus: jest.fn(),
+    };
+    eventEmitter = { emit: jest.fn() };
+    service = new OrdersService(
+      orderRepository as unknown as OrderRepository,
+      {} as InvoiceService,
+      eventEmitter as unknown as EventEmitter2,
+    );
+  });
+
+  it('requires shippingAmount when confirming a pending order', async () => {
+    orderRepository.findById.mockResolvedValue(makeGuestOrder());
+
+    await expect(
+      service.updateStatus(ORDER_ID, OrderStatus.CONFIRMED),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('confirms an order, stores shipping, and recalculates total', async () => {
+    const pending = makeGuestOrder({
+      shippingAmount: 0 as unknown as OrderWithItems['shippingAmount'],
+      deliveryMethodPrice:
+        0 as unknown as OrderWithItems['deliveryMethodPrice'],
+      taxAmount: 80 as unknown as OrderWithItems['taxAmount'],
+      total: 180 as unknown as OrderWithItems['total'],
+    });
+    const confirmed = {
+      ...pending,
+      status: OrderStatus.CONFIRMED,
+      shippingAmount: 250 as unknown as OrderWithItems['shippingAmount'],
+      deliveryMethodPrice:
+        250 as unknown as OrderWithItems['deliveryMethodPrice'],
+      total: 430 as unknown as OrderWithItems['total'],
+    };
+    orderRepository.findById.mockResolvedValue(pending);
+    orderRepository.updateStatus.mockResolvedValue(confirmed);
+
+    const result = await service.updateStatus(ORDER_ID, OrderStatus.CONFIRMED, {
+      shippingAmount: 250,
+    });
+
+    expect(orderRepository.updateStatus).toHaveBeenCalledWith(
+      ORDER_ID,
+      OrderStatus.CONFIRMED,
+      expect.objectContaining({
+        amounts: { shippingAmount: 250, total: 430 },
+      }),
+    );
+    expect(result.data?.status).toBe(OrderStatus.CONFIRMED);
+    expect(result.data?.shippingAmount).toBe(250);
+    expect(result.data?.total).toBe(430);
+    expect(result.data?.shippingPending).toBe(false);
+    expect(eventEmitter.emit).toHaveBeenCalled();
   });
 });

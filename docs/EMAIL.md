@@ -146,7 +146,7 @@ If Resend is down, the order **stays created**. The failure is logged and stored
 
 Subject:
 
-`Order Confirmation - National Electronics - #{orderNumber}`
+`Order Placed - National Electronics - #{orderNumber}`
 
 View Order button:
 
@@ -159,15 +159,14 @@ View Order button:
 
 ## 9. Status emails
 
-Existing order statuses: `PENDING`, `PAID`, `PACKED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, `RETURNED`.
+Existing order statuses: `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, `RETURNED`.
 
 Customer-facing labels in email:
 
 | Status | Email |
 |---|---|
-| `PENDING` | confirmation (on create) |
-| `PAID` | status update (“Confirmed”) |
-| `PACKED` | status update (“Processing”) |
+| `PENDING` | placed (on create): “Your order has been placed and we will confirm your order.” |
+| `CONFIRMED` | status update (“Confirmed”) including shipping amount and new total |
 | `SHIPPED` | shipped (courier, tracking number, tracking URL when present) |
 | `DELIVERED` | delivered |
 | `CANCELLED` | cancelled (includes `notes` as reason when set) |

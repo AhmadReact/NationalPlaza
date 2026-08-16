@@ -14,7 +14,8 @@ export class CheckoutController {
   @Post('preview')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Preview order summary (shipping, billing, delivery, tax, coupon)',
+    summary:
+      'Preview order summary (address, delivery, tax, coupon). Shipping is quoted by staff on confirm.',
   })
   preview(
     @CurrentUser() user: AuthenticatedUser,

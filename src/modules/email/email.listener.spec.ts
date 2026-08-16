@@ -66,9 +66,9 @@ describe('EmailOrderListener', () => {
     await expect(
       listener.handleOrderStatusChanged(
         new OrderStatusChangedEvent(
-          { ...order, status: OrderStatus.PAID },
+          { ...order, status: OrderStatus.CONFIRMED },
           OrderStatus.PENDING,
-          OrderStatus.PAID,
+          OrderStatus.CONFIRMED,
         ),
       ),
     ).resolves.toBeUndefined();

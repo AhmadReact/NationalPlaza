@@ -33,10 +33,8 @@ export function formatStatusLabel(status: string): string {
   switch (status) {
     case OrderStatus.PENDING:
       return 'Pending';
-    case OrderStatus.PAID:
+    case OrderStatus.CONFIRMED:
       return 'Confirmed';
-    case OrderStatus.PACKED:
-      return 'Processing';
     case OrderStatus.SHIPPED:
       return 'Shipped';
     case OrderStatus.DELIVERED:

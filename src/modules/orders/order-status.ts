@@ -3,17 +3,15 @@ import { OrderStatus } from '../../generated/prisma/client';
 /**
  * Allowed status transitions for the order lifecycle.
  *
- * PENDING → PAID | CANCELLED
- * PAID → PACKED | CANCELLED
- * PACKED → SHIPPED | CANCELLED
+ * PENDING → CONFIRMED | CANCELLED
+ * CONFIRMED → SHIPPED | CANCELLED
  * SHIPPED → DELIVERED | RETURNED
  * DELIVERED → RETURNED
  * CANCELLED / RETURNED → terminal
  */
 export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  [OrderStatus.PENDING]: [OrderStatus.PAID, OrderStatus.CANCELLED],
-  [OrderStatus.PAID]: [OrderStatus.PACKED, OrderStatus.CANCELLED],
-  [OrderStatus.PACKED]: [OrderStatus.SHIPPED, OrderStatus.CANCELLED],
+  [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
+  [OrderStatus.CONFIRMED]: [OrderStatus.SHIPPED, OrderStatus.CANCELLED],
   [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED, OrderStatus.RETURNED],
   [OrderStatus.DELIVERED]: [OrderStatus.RETURNED],
   [OrderStatus.CANCELLED]: [],
@@ -39,8 +37,7 @@ export const STOCK_RESTORE_STATUSES: OrderStatus[] = [
 /** Statuses from which cancelling/returning restores stock (items were deducted). */
 export const STOCK_ALREADY_DEDUCTED_STATUSES: OrderStatus[] = [
   OrderStatus.PENDING,
-  OrderStatus.PAID,
-  OrderStatus.PACKED,
+  OrderStatus.CONFIRMED,
   OrderStatus.SHIPPED,
   OrderStatus.DELIVERED,
 ];

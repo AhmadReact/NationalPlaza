@@ -45,8 +45,7 @@ enum CouponType {
 
 enum OrderStatus {
   PENDING
-  PAID
-  PACKED
+  CONFIRMED
   SHIPPED
   DELIVERED
   CANCELLED
@@ -916,8 +915,7 @@ enum WhatsAppNotificationStatus {
 
 enum WhatsAppEventType {
   ORDER_CONFIRMATION
-  ORDER_PAID
-  ORDER_PACKED
+  ORDER_CONFIRMED
   ORDER_SHIPPED
   ORDER_DELIVERED
   ORDER_CANCELLED

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import PDFDocument from 'pdfkit';
 import { OrderWithItems } from './repositories/order.repository';
+import { isShippingPending } from './shipping';
 
 type InvoiceCompany = {
   companyName: string;
@@ -229,7 +230,9 @@ export class InvoiceService {
     summaryRows.push(
       [
         `Shipping (${order.deliveryMethodName})`,
-        this.money(Number(order.shippingAmount)),
+        isShippingPending(order.status)
+          ? 'To be confirmed'
+          : this.money(Number(order.shippingAmount)),
       ],
       [
         `Tax (${(Number(order.taxRate) * 100).toFixed(2)}%)`,

@@ -33,6 +33,18 @@ export class OrderResponseDto {
   @ApiProperty()
   shippingAmount!: number;
 
+  @ApiProperty({
+    description:
+      'True while status is PENDING; shipping is set when confirmed.',
+  })
+  shippingPending!: boolean;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'Our representative will tell you the shipping charges.',
+  })
+  shippingMessage?: string | null;
+
   @ApiProperty()
   taxRate!: number;
 

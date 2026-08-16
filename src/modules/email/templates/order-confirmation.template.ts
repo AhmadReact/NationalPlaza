@@ -8,12 +8,15 @@ import {
   formatStatusLabel,
 } from './format';
 
+const PLACED_MESSAGE =
+  'Your order has been placed and we will confirm your order.';
+
 export function renderOrderConfirmationEmail(
   data: OrderEmailContext,
   brand: EmailBrand,
   orderUrl: string,
 ): RenderedEmail {
-  const subject = `Order Confirmation - ${brand.name} - #${data.orderNumber}`;
+  const subject = `Order Placed - ${brand.name} - #${data.orderNumber}`;
   const itemRows = data.items
     .map(
       (item) => `
@@ -30,14 +33,18 @@ export function renderOrderConfirmationEmail(
   const addressHtml = formatAddressLines(data.shippingAddress)
     .map((line) => escapeHtml(line))
     .join('<br>');
+  const shippingLabel =
+    Number(data.shippingAmount) > 0
+      ? formatMoney(data.shippingAmount)
+      : 'To be confirmed';
 
   const html = wrapEmailLayout({
     brand,
-    preheader: `Thank you for your order #${data.orderNumber}.`,
-    eyebrow: 'Order confirmed',
-    heading: 'Order Confirmed',
+    preheader: `${PLACED_MESSAGE} Order #${data.orderNumber}.`,
+    eyebrow: 'Order received',
+    heading: 'Order Placed',
     introHtml: `<p style="margin:0 0 8px 0;font-size:15px;line-height:1.6;">Hello ${escapeHtml(data.customerName)},</p>
-              <p style="margin:0;font-size:15px;line-height:1.6;">Thank you for your order. Your order <strong>#${escapeHtml(data.orderNumber)}</strong> has been successfully placed.</p>`,
+              <p style="margin:0;font-size:15px;line-height:1.6;">${escapeHtml(PLACED_MESSAGE)} Your order number is <strong>#${escapeHtml(data.orderNumber)}</strong>.</p>`,
     bodyHtml: `
               ${sectionHeading('Order details', brand)}
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -53,7 +60,7 @@ export function renderOrderConfirmationEmail(
               ${sectionHeading('Order summary', brand)}
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 ${kvRow('Subtotal', formatMoney(data.subtotal), brand)}
-                ${kvRow('Shipping', formatMoney(data.shippingAmount), brand)}
+                ${kvRow('Shipping', shippingLabel, brand)}
                 ${kvRow('Discount', formatMoney(data.discountAmount), brand)}
                 ${Number(data.taxAmount) > 0 ? kvRow('Tax', formatMoney(data.taxAmount), brand) : ''}
                 ${kvRow('Total', formatMoney(data.total), brand)}
@@ -74,9 +81,9 @@ export function renderOrderConfirmationEmail(
   const text = [
     `${brand.name}`,
     '',
-    `Hello ${data.customerName},`,
+    `Hello ${data.customerName}`,
     '',
-    'Thank you for your order.',
+    PLACED_MESSAGE,
     '',
     `Order Number: #${data.orderNumber}`,
     `Order Date: ${formatOrderDate(data.createdAt)}`,
@@ -88,7 +95,7 @@ export function renderOrderConfirmationEmail(
     '',
     'Order Summary:',
     `Subtotal: ${formatMoney(data.subtotal)}`,
-    `Shipping: ${formatMoney(data.shippingAmount)}`,
+    `Shipping: ${shippingLabel}`,
     `Discount: ${formatMoney(data.discountAmount)}`,
     Number(data.taxAmount) > 0 ? `Tax: ${formatMoney(data.taxAmount)}` : '',
     `Total: ${formatMoney(data.total)}`,

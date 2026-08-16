@@ -15,7 +15,8 @@ Add to Cart (guest)
   → Checkout page (no login)
        · email + phone
        · shipping address (inline form)
-       · delivery method
+       · delivery method (do not show method price as a shipping fee)
+       · message: “Our representative will tell you the shipping charges.”
        · optional coupon / notes
   → Preview totals
   → Place order
@@ -160,7 +161,7 @@ Same totals shape as logged-in checkout, plus:
 ```ts
 {
   items: [/* … */],
-  subtotal, discountAmount, shippingAmount,
+  subtotal, discountAmount, shippingAmount, shippingPending, shippingMessage,
   taxRate, taxAmount, taxableAmount, total,
   deliveryMethodName,
   shippingAddress: { /* snapshot */ },
@@ -191,7 +192,7 @@ Content-Type: application/json
   orderNumber: string;       // show on success page
   status: "PENDING";
   items: [/* … */];
-  subtotal, discountAmount, shippingAmount,
+  subtotal, discountAmount, shippingAmount, shippingPending, shippingMessage,
   taxRate, taxAmount, total,
   deliveryMethodName,
   shippingAddress, billingAddress,

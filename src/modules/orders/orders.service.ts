@@ -30,6 +30,11 @@ import {
   OrderShippingFields,
   OrderWithItems,
 } from './repositories/order.repository';
+import {
+  isShippingPending,
+  recalculateOrderTotal,
+  SHIPPING_PENDING_MESSAGE,
+} from './shipping';
 
 @Injectable()
 export class OrdersService {
@@ -126,7 +131,7 @@ export class OrdersService {
   async updateStatus(
     orderId: string,
     status: OrderStatus,
-    shipping?: OrderShippingFields,
+    extras?: OrderShippingFields & { shippingAmount?: number },
   ) {
     const existing = await this.orderRepository.findById(orderId);
     if (!existing) {
@@ -135,9 +140,26 @@ export class OrdersService {
 
     this.assertTransition(existing.status, status);
 
+    const confirming =
+      existing.status === OrderStatus.PENDING &&
+      status === OrderStatus.CONFIRMED;
+    const amounts = this.resolveConfirmAmounts(
+      existing,
+      extras?.shippingAmount,
+      confirming,
+    );
+    const shipping: OrderShippingFields = {
+      courier: extras?.courier,
+      trackingNumber: extras?.trackingNumber,
+      trackingUrl: extras?.trackingUrl,
+    };
     const shippingChanged = this.hasShippingChanges(existing, shipping);
+    const amountsChanged =
+      amounts !== undefined &&
+      (Number(existing.shippingAmount) !== amounts.shippingAmount ||
+        Number(existing.total) !== amounts.total);
 
-    if (existing.status === status && !shippingChanged) {
+    if (existing.status === status && !shippingChanged && !amountsChanged) {
       return ApiResponse.updated(
         this.toOrderResponse(existing),
         `Order status updated to ${status}`,
@@ -147,6 +169,7 @@ export class OrdersService {
     const order = await this.orderRepository.updateStatus(orderId, status, {
       restoreStock: STOCK_RESTORE_STATUSES.includes(status),
       shipping: shippingChanged ? shipping : undefined,
+      amounts,
     });
 
     if (existing.status !== order.status) {
@@ -186,10 +209,10 @@ export class OrdersService {
 
     if (
       existing.status !== OrderStatus.PENDING &&
-      existing.status !== OrderStatus.PAID
+      existing.status !== OrderStatus.CONFIRMED
     ) {
       throw new BadRequestException(
-        'Only PENDING or PAID orders can be cancelled by the customer',
+        'Only PENDING or CONFIRMED orders can be cancelled by the customer',
       );
     }
 
@@ -253,6 +276,10 @@ export class OrdersService {
       discountAmount: Number(order.discountAmount),
       deliveryMethodName: order.deliveryMethodName,
       shippingAmount: Number(order.shippingAmount),
+      shippingPending: isShippingPending(order.status),
+      shippingMessage: isShippingPending(order.status)
+        ? SHIPPING_PENDING_MESSAGE
+        : null,
       taxRate: Number(order.taxRate),
       taxAmount: Number(order.taxAmount),
       total: Number(order.total),
@@ -279,6 +306,37 @@ export class OrdersService {
       disposition: `attachment; filename="${filename}"`,
       length: pdf.length,
     });
+  }
+
+  private resolveConfirmAmounts(
+    existing: OrderWithItems,
+    shippingAmount: number | undefined,
+    confirming: boolean,
+  ): { shippingAmount: number; total: number } | undefined {
+    if (confirming && shippingAmount === undefined) {
+      throw new BadRequestException(
+        'shippingAmount is required when confirming an order',
+      );
+    }
+
+    if (shippingAmount === undefined) {
+      return undefined;
+    }
+
+    if (!Number.isFinite(shippingAmount) || shippingAmount < 0) {
+      throw new BadRequestException('shippingAmount must be 0 or greater');
+    }
+
+    const roundedShipping = Number(shippingAmount.toFixed(2));
+    return {
+      shippingAmount: roundedShipping,
+      total: recalculateOrderTotal({
+        subtotal: Number(existing.subtotal),
+        discountAmount: Number(existing.discountAmount),
+        taxAmount: Number(existing.taxAmount),
+        shippingAmount: roundedShipping,
+      }),
+    };
   }
 
   private assertTransition(from: OrderStatus, to: OrderStatus): void {

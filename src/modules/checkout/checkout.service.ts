@@ -36,6 +36,10 @@ import {
   OrderRepository,
   OrderWithItems,
 } from '../orders/repositories/order.repository';
+import {
+  isShippingPending,
+  SHIPPING_PENDING_MESSAGE,
+} from '../orders/shipping';
 
 type AddressFields = {
   fullName: string;
@@ -345,15 +349,13 @@ export class CheckoutService {
       couponId = applied.coupon.id;
     }
 
-    const shippingAmount = Number(deliveryMethod.price);
+    const shippingAmount = 0;
     const taxableAmount = Number(
       Math.max(subtotal - discountAmount, 0).toFixed(2),
     );
     const taxRate = this.getTaxRate();
     const taxAmount = Number((taxableAmount * taxRate).toFixed(2));
-    const total = Number(
-      (taxableAmount + shippingAmount + taxAmount).toFixed(2),
-    );
+    const total = Number((taxableAmount + taxAmount).toFixed(2));
 
     const summary: OrderSummaryDto = {
       items,
@@ -362,6 +364,8 @@ export class CheckoutService {
       discountAmount,
       deliveryMethodName: deliveryMethod.name,
       shippingAmount,
+      shippingPending: true,
+      shippingMessage: SHIPPING_PENDING_MESSAGE,
       taxRate,
       taxAmount,
       taxableAmount,
@@ -461,6 +465,10 @@ export class CheckoutService {
       discountAmount: Number(order.discountAmount),
       deliveryMethodName: order.deliveryMethodName,
       shippingAmount: Number(order.shippingAmount),
+      shippingPending: isShippingPending(order.status),
+      shippingMessage: isShippingPending(order.status)
+        ? SHIPPING_PENDING_MESSAGE
+        : null,
       taxRate: Number(order.taxRate),
       taxAmount: Number(order.taxAmount),
       total: Number(order.total),

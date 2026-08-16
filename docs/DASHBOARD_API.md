@@ -74,7 +74,7 @@ Chart series are **filled** for every bucket in the range (missing days/months =
 
 KPIs and revenue/order charts only include orders with status:
 
-`PAID` | `PACKED` | `SHIPPED` | `DELIVERED`
+`CONFIRMED` | `SHIPPED` | `DELIVERED`
 
 `PENDING`, `CANCELLED`, and `RETURNED` are **excluded** from revenue, order count, AOV, and top products.
 
@@ -199,7 +199,7 @@ UI tips:
   orders: ChartPoint[];      // value = order count
   customers: ChartPoint[];   // value = new customers
   ordersByStatus: Array<{
-    status: OrderStatus;     // PENDING | PAID | PACKED | SHIPPED | DELIVERED | CANCELLED | RETURNED
+    status: OrderStatus;     // PENDING | CONFIRMED | SHIPPED | DELIVERED | CANCELLED | RETURNED
     count: number;
   }>;
 }
@@ -334,7 +334,7 @@ Authorization: Bearer <access_token>
       "revenue": [{ "date": "2026-07-10", "value": 0 }, { "date": "2026-07-11", "value": 450.25 }],
       "orders": [{ "date": "2026-07-10", "value": 0 }],
       "customers": [{ "date": "2026-07-10", "value": 1 }],
-      "ordersByStatus": [{ "status": "PENDING", "count": 3 }, { "status": "PAID", "count": 12 }]
+      "ordersByStatus": [{ "status": "PENDING", "count": 3 }, { "status": "CONFIRMED", "count": 12 }]
     },
     "topProducts": [
       {
