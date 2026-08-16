@@ -1,0 +1,4 @@
+# Keep Nest CLI and Prisma available for the build step even when
+# NODE_ENV=production would otherwise omit devDependencies.
+[variables]
+NPM_CONFIG_PRODUCTION = "false"

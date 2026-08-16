@@ -9,7 +9,7 @@
     "prebuild": "prisma generate",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"prisma/**/*.ts\" \"prisma.config.ts\"",
-    "start": "nest start",
+    "start": "node dist/main",
     "start:dev": "nodemon",
     "start:debug": "nodemon --exec \"nest start --debug\"",
     "start:prod": "node dist/main",

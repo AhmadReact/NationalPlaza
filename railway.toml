@@ -1,0 +1,10 @@
+[build]
+builder = "NIXPACKS"
+# Compile TypeScript during the build image (more RAM). Do not use `nest start`
+# at runtime — it recompiles the app and OOMs on Railway's 512MB instances.
+buildCommand = "npm run build"
+
+[deploy]
+startCommand = "node dist/main"
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
