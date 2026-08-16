@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  OnModuleInit,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
@@ -32,7 +28,8 @@ export class LocalStorageService implements OnModuleInit {
   readonly maxFileSizeBytes: number;
 
   constructor(private readonly configService: ConfigService) {
-    const configuredDir = this.configService.get<string>('upload.dir') ?? 'uploads';
+    const configuredDir =
+      this.configService.get<string>('upload.dir') ?? 'uploads';
     this.uploadRoot = resolve(process.cwd(), configuredDir);
     this.publicPath = (
       this.configService.get<string>('upload.publicPath') ?? '/uploads'
@@ -40,8 +37,7 @@ export class LocalStorageService implements OnModuleInit {
     this.appUrl = (
       this.configService.get<string>('appUrl') ?? 'http://localhost:3000'
     ).replace(/\/$/, '');
-    const maxMb =
-      this.configService.get<number>('upload.maxFileSizeMb') ?? 5;
+    const maxMb = this.configService.get<number>('upload.maxFileSizeMb') ?? 5;
     this.maxFileSizeBytes = maxMb * 1024 * 1024;
   }
 
@@ -71,10 +67,7 @@ export class LocalStorageService implements OnModuleInit {
     }
   }
 
-  async saveImage(
-    file: Express.Multer.File,
-    folder: string,
-  ): Promise<string> {
+  async saveImage(file: Express.Multer.File, folder: string): Promise<string> {
     this.assertImageFile(file);
 
     const directory = join(this.uploadRoot, folder);

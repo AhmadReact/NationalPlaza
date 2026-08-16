@@ -23,10 +23,14 @@ export class BrandsService {
 
   async create(dto: CreateBrandDto, logo?: Express.Multer.File) {
     const name = dto.name.trim();
-    const slug = await this.resolveUniqueSlug(dto.slug?.trim() || slugify(name));
+    const slug = await this.resolveUniqueSlug(
+      dto.slug?.trim() || slugify(name),
+    );
 
     if (!slug) {
-      throw new BadRequestException('Unable to generate a valid slug from name');
+      throw new BadRequestException(
+        'Unable to generate a valid slug from name',
+      );
     }
 
     let logoUrl: string | null = null;
@@ -93,11 +97,7 @@ export class BrandsService {
     );
   }
 
-  async update(
-    id: string,
-    dto: UpdateBrandDto,
-    logo?: Express.Multer.File,
-  ) {
+  async update(id: string, dto: UpdateBrandDto, logo?: Express.Multer.File) {
     const existing = await this.requireBrand(id);
     const data: Prisma.BrandUpdateInput = {};
     let uploadedLogoUrl: string | null = null;

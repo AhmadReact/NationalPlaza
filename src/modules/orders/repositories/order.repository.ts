@@ -44,10 +44,7 @@ export class OrderRepository extends BaseRepository<
     });
   }
 
-  findByIdForUser(
-    id: string,
-    userId: string,
-  ): Promise<OrderWithItems | null> {
+  findByIdForUser(id: string, userId: string): Promise<OrderWithItems | null> {
     return this.prisma.order.findFirst({
       where: { id, userId },
       include: orderInclude,
@@ -145,14 +142,8 @@ export class OrderRepository extends BaseRepository<
     /** Present for authenticated checkout; omitted for guest */
     userId?: string;
   }): Promise<OrderWithItems> {
-    const {
-      order,
-      items,
-      stockUpdates,
-      couponId,
-      discountAmount,
-      userId,
-    } = params;
+    const { order, items, stockUpdates, couponId, discountAmount, userId } =
+      params;
 
     return this.prisma.$transaction(async (tx) => {
       const defaultWarehouse = await tx.warehouse.findFirst({

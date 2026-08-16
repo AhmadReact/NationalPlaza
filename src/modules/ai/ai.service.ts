@@ -56,7 +56,10 @@ export class AiService {
     );
   }
 
-  async createConversation(user: AuthenticatedUser, dto: CreateConversationDto) {
+  async createConversation(
+    user: AuthenticatedUser,
+    dto: CreateConversationDto,
+  ) {
     const conversation = await this.conversationRepository.create({
       title: dto.title?.trim() || null,
       model: this.openAi.model,
@@ -109,7 +112,9 @@ export class AiService {
     const conversation = await this.conversationRepository.update(
       conversationId,
       {
-        ...(dto.title !== undefined ? { title: dto.title?.trim() || null } : {}),
+        ...(dto.title !== undefined
+          ? { title: dto.title?.trim() || null }
+          : {}),
         ...(dto.isArchived !== undefined ? { isArchived: dto.isArchived } : {}),
       },
     );
@@ -284,7 +289,9 @@ export class AiService {
           });
           let products: ProductSearchToolOutput['products'] | undefined;
           try {
-            const parsed = JSON.parse(chunk.call.output) as ProductSearchToolOutput;
+            const parsed = JSON.parse(
+              chunk.call.output,
+            ) as ProductSearchToolOutput;
             products = parsed.products;
           } catch {
             products = undefined;

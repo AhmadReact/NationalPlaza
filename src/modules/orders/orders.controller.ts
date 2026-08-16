@@ -23,10 +23,7 @@ import { Permission } from '../../generated/prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
-import {
-  QueryOrdersDto,
-  UpdateOrderStatusDto,
-} from './dto/query-orders.dto';
+import { QueryOrdersDto, UpdateOrderStatusDto } from './dto/query-orders.dto';
 import { OrdersService } from './orders.service';
 
 @ApiTags('Orders')
@@ -119,9 +116,7 @@ export class OrdersController {
     schema: { type: 'string', format: 'binary' },
   })
   @ApiOperation({ summary: 'Download PDF invoice for an order (admin)' })
-  getInvoice(
-    @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<StreamableFile> {
+  getInvoice(@Param('id', ParseUUIDPipe) id: string): Promise<StreamableFile> {
     return this.ordersService.getInvoice(id);
   }
 

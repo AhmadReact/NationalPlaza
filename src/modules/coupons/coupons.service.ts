@@ -166,16 +166,10 @@ export class CouponsService {
     if (coupon.endsAt && coupon.endsAt < now) {
       throw new BadRequestException('Coupon has expired');
     }
-    if (
-      coupon.usageLimit !== null &&
-      coupon.usedCount >= coupon.usageLimit
-    ) {
+    if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
       throw new BadRequestException('Coupon usage limit reached');
     }
-    if (
-      coupon.minSubtotal !== null &&
-      subtotal < Number(coupon.minSubtotal)
-    ) {
+    if (coupon.minSubtotal !== null && subtotal < Number(coupon.minSubtotal)) {
       throw new BadRequestException(
         `Minimum subtotal of ${Number(coupon.minSubtotal)} required for this coupon`,
       );

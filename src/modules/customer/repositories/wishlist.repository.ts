@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, Product, WishlistItem } from '../../../generated/prisma/client';
+import {
+  Prisma,
+  Product,
+  WishlistItem,
+} from '../../../generated/prisma/client';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
 
@@ -94,10 +98,7 @@ export class WishlistRepository extends BaseRepository<
     });
   }
 
-  add(
-    userId: string,
-    productId: string,
-  ): Promise<WishlistItemWithProduct> {
+  add(userId: string, productId: string): Promise<WishlistItemWithProduct> {
     return this.prisma.wishlistItem.create({
       data: {
         user: { connect: { id: userId } },

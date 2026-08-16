@@ -11,11 +11,7 @@ import {
   SYSTEM_ROLE,
   hasAllPermissions,
 } from '../auth/rbac/role-permissions';
-import {
-  CreateRoleDto,
-  RoleResponseDto,
-  UpdateRoleDto,
-} from './dto/role.dto';
+import { CreateRoleDto, RoleResponseDto, UpdateRoleDto } from './dto/role.dto';
 import {
   RoleRepository,
   RoleWithPermissions,

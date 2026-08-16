@@ -1,12 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import {
-  IsInt,
-  IsOptional,
-  IsUUID,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { ProductStatus } from '../../../generated/prisma/client';
 
 export class AddCartItemDto {
@@ -39,7 +33,8 @@ export class UpdateCartItemDto {
 export class MergeCartDto {
   @ApiProperty({
     example: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
-    description: 'Guest cart token to merge into the authenticated customer cart',
+    description:
+      'Guest cart token to merge into the authenticated customer cart',
   })
   @IsUUID()
   guestToken!: string;
@@ -81,7 +76,10 @@ export class CartItemResponseDto {
   @ApiProperty()
   quantity!: number;
 
-  @ApiProperty({ example: 119.99, description: 'salePrice if set, otherwise price' })
+  @ApiProperty({
+    example: 119.99,
+    description: 'salePrice if set, otherwise price',
+  })
   unitPrice!: number;
 
   @ApiProperty({ example: 239.98 })

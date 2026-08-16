@@ -174,9 +174,7 @@ export class NotificationsService {
     }
 
     if (!dto.ignorePreferences && !contact.pushNotifications) {
-      throw new BadRequestException(
-        'User has disabled push notifications',
-      );
+      throw new BadRequestException('User has disabled push notifications');
     }
 
     const devices = await this.pushDeviceRepository.listActiveTokens(userId);
@@ -315,11 +313,8 @@ export class NotificationsService {
       subject: params.subject ?? null,
       body: params.body,
       metadata: (params.metadata ?? undefined) as
-        | Prisma.InputJsonValue
-        | undefined,
-      ...(params.userId
-        ? { user: { connect: { id: params.userId } } }
-        : {}),
+        Prisma.InputJsonValue | undefined,
+      ...(params.userId ? { user: { connect: { id: params.userId } } } : {}),
       ...(params.templateId
         ? { template: { connect: { id: params.templateId } } }
         : {}),

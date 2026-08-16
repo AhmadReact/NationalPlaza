@@ -62,7 +62,9 @@ export class ProductImagesController {
     },
   })
   @UseInterceptors(productImagesInterceptor)
-  @ApiOperation({ summary: 'Upload one or more product images to Supabase Storage' })
+  @ApiOperation({
+    summary: 'Upload one or more product images to Supabase Storage',
+  })
   upload(
     @Param('productId', ParseUUIDPipe) productId: string,
     @UploadedFiles() images: Express.Multer.File[],
@@ -116,7 +118,9 @@ export class ProductImagesController {
   @ApiBearerAuth()
   @Permissions(Permission.PRODUCTS)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Delete a product image from DB and Supabase Storage' })
+  @ApiOperation({
+    summary: 'Delete a product image from DB and Supabase Storage',
+  })
   remove(
     @Param('productId', ParseUUIDPipe) productId: string,
     @Param('imageId', ParseUUIDPipe) imageId: string,

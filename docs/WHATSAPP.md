@@ -252,8 +252,8 @@ Behaviour:
 2. Cart is cleared.
 3. HTTP response returns the created order immediately.
 4. `order.created` is emitted **after** the order exists.
-5. `WhatsAppOrderListener` sends the confirmation template.
-6. Result is stored in `whatsapp_notifications` (`PENDING` → `SENT` or `FAILED`).
+5. `WhatsAppOrderListener` and `EmailOrderListener` handle the same event independently.
+6. WhatsApp result is stored in `whatsapp_notifications` (`PENDING` → `SENT` or `FAILED`). Email result is stored in `email_notifications`. See `docs/EMAIL.md`.
 
 A Meta outage does **not** roll back the order.
 

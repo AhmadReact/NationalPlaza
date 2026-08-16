@@ -20,8 +20,7 @@ export type WhatsAppTemplateMessageRequest = {
 };
 
 export type WhatsAppMessageRequest =
-  | WhatsAppTextMessageRequest
-  | WhatsAppTemplateMessageRequest;
+  WhatsAppTextMessageRequest | WhatsAppTemplateMessageRequest;
 
 export type WhatsAppSendSuccess = {
   success: true;
@@ -43,4 +42,6 @@ export type WhatsAppHealthStatus = {
   businessAccountIdConfigured: boolean;
 };
 
-export const RETRYABLE_HTTP_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
+export const RETRYABLE_HTTP_STATUSES = new Set([
+  408, 425, 429, 500, 502, 503, 504,
+]);

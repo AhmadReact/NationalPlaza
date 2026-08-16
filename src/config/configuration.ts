@@ -3,8 +3,10 @@ export default () => ({
   port: parseInt(process.env.PORT ?? '3000', 10),
   apiPrefix: process.env.API_PREFIX ?? 'api',
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
-  corsOrigins: (process.env.CORS_ORIGINS ??
-    'http://localhost:3000,http://localhost:3001,https://national-plaza.vercel.app,https://nationaleshop.com,https://www.nationaleshop.com')
+  corsOrigins: (
+    process.env.CORS_ORIGINS ??
+    'http://localhost:3000,http://localhost:3001,https://national-plaza.vercel.app,https://nationaleshop.com,https://www.nationaleshop.com'
+  )
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
@@ -35,6 +37,30 @@ export default () => ({
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS,
     from: process.env.MAIL_FROM ?? 'noreply@example.com',
+  },
+  email: {
+    resendApiKey: process.env.RESEND_API_KEY,
+    from:
+      process.env.EMAIL_FROM ??
+      process.env.MAIL_FROM ??
+      'National Electronics <orders@example.com>',
+    replyTo: process.env.EMAIL_REPLY_TO,
+    frontendUrl: (process.env.FRONTEND_URL ?? 'http://localhost:3001').replace(
+      /\/$/,
+      '',
+    ),
+    brand: {
+      name: 'National Electronics',
+      country: process.env.INVOICE_COMPANY_COUNTRY ?? 'Pakistan',
+      supportPhone: process.env.INVOICE_COMPANY_PHONE ?? '',
+      primaryColor: process.env.EMAIL_BRAND_PRIMARY ?? '#1B365D',
+      accentColor: process.env.EMAIL_BRAND_ACCENT ?? '#0F766E',
+      backgroundColor: process.env.EMAIL_BRAND_BACKGROUND ?? '#F4F6F8',
+      surfaceColor: process.env.EMAIL_BRAND_SURFACE ?? '#FFFFFF',
+      textColor: process.env.EMAIL_BRAND_TEXT ?? '#1F2937',
+      mutedColor: process.env.EMAIL_BRAND_MUTED ?? '#6B7280',
+      borderColor: process.env.EMAIL_BRAND_BORDER ?? '#E5E7EB',
+    },
   },
   swagger: {
     enabled: process.env.SWAGGER_ENABLED !== 'false',
@@ -94,8 +120,7 @@ export default () => ({
     maxRetries: parseInt(process.env.WHATSAPP_MAX_RETRIES ?? '3', 10),
     testTemplate: process.env.WHATSAPP_TEST_TEMPLATE ?? 'hello_world',
     templates: {
-      orderConfirmation:
-        process.env.WHATSAPP_ORDER_CONFIRMATION_TEMPLATE ?? '',
+      orderConfirmation: process.env.WHATSAPP_ORDER_CONFIRMATION_TEMPLATE ?? '',
       orderStatus: process.env.WHATSAPP_ORDER_STATUS_TEMPLATE ?? '',
       shipment: process.env.WHATSAPP_SHIPMENT_TEMPLATE ?? '',
       delivered: process.env.WHATSAPP_DELIVERED_TEMPLATE ?? '',

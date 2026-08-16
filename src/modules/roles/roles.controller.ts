@@ -49,10 +49,7 @@ export class RolesController {
 
   @Patch('roles/:id')
   @ApiOperation({ summary: 'Update a role' })
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateRoleDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateRoleDto) {
     return this.rolesService.update(id, dto);
   }
 

@@ -49,7 +49,8 @@ export class ProductResponseDto {
   lowStock!: number;
 
   @ApiProperty({
-    description: 'True when current stock is at or below the low-stock threshold',
+    description:
+      'True when current stock is at or below the low-stock threshold',
   })
   isLowStock!: boolean;
 

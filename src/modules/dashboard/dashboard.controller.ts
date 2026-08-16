@@ -23,14 +23,17 @@ export class DashboardController {
   }
 
   @Get('summary')
-  @ApiOperation({ summary: 'KPI summary cards (with period-over-period change)' })
+  @ApiOperation({
+    summary: 'KPI summary cards (with period-over-period change)',
+  })
   summary(@Query() query: DashboardQueryDto) {
     return this.dashboardService.getSummary(query);
   }
 
   @Get('charts')
   @ApiOperation({
-    summary: 'Chart series for revenue, orders, customers, and order status mix',
+    summary:
+      'Chart series for revenue, orders, customers, and order status mix',
   })
   charts(@Query() query: DashboardQueryDto) {
     return this.dashboardService.getCharts(query);

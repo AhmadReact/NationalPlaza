@@ -83,8 +83,7 @@ export class ProductImagesService {
 
   async findAll(productId: string) {
     await this.requireProduct(productId);
-    const images =
-      await this.productImageRepository.findByProductId(productId);
+    const images = await this.productImageRepository.findByProductId(productId);
 
     return ApiResponse.success(
       images.map((image) => this.toResponse(image)),
@@ -92,18 +91,12 @@ export class ProductImagesService {
     );
   }
 
-  async update(
-    productId: string,
-    imageId: string,
-    dto: UpdateProductImageDto,
-  ) {
+  async update(productId: string, imageId: string, dto: UpdateProductImageDto) {
     await this.requireProduct(productId);
     const existing = await this.requireImage(productId, imageId);
 
     const image = await this.productImageRepository.update(existing.id, {
-      ...(dto.alt !== undefined
-        ? { alt: dto.alt?.trim() || null }
-        : {}),
+      ...(dto.alt !== undefined ? { alt: dto.alt?.trim() || null } : {}),
       ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
     });
 

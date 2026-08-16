@@ -85,6 +85,50 @@ class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
+  RESEND_API_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_FROM?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_REPLY_TO?: string;
+
+  @IsString()
+  @IsOptional()
+  FRONTEND_URL?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_BRAND_PRIMARY?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_BRAND_ACCENT?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_BRAND_BACKGROUND?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_BRAND_SURFACE?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_BRAND_TEXT?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_BRAND_MUTED?: string;
+
+  @IsString()
+  @IsOptional()
+  EMAIL_BRAND_BORDER?: string;
+
+  @IsString()
+  @IsOptional()
   SWAGGER_ENABLED?: string;
 
   @IsString()

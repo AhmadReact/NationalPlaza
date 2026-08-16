@@ -129,8 +129,7 @@ export class WishlistService {
       slug: product.slug,
       sku: product.sku,
       price: Number(product.price),
-      salePrice:
-        product.salePrice === null ? null : Number(product.salePrice),
+      salePrice: product.salePrice === null ? null : Number(product.salePrice),
       stock: product.stock,
       isFeatured: product.isFeatured,
       status: product.status,

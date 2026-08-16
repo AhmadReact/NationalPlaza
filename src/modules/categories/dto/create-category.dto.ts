@@ -40,7 +40,9 @@ export class CreateCategoryDto {
   @MaxLength(1000)
   description?: string;
 
-  @ApiPropertyOptional({ example: 'https://cdn.example.com/categories/electronics.png' })
+  @ApiPropertyOptional({
+    example: 'https://cdn.example.com/categories/electronics.png',
+  })
   @IsOptional()
   @IsUrl()
   @MaxLength(500)

@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 import type {
@@ -85,7 +89,7 @@ export class OpenAiResponsesService {
     let response = await this.client.responses.create({
       model: this.model,
       instructions: params.instructions ?? this.systemInstructions,
-      input: params.input as OpenAI.Responses.ResponseCreateParams['input'],
+      input: params.input,
       ...(tools ? { tools, tool_choice: 'auto' as const } : {}),
       ...(params.previousResponseId
         ? { previous_response_id: params.previousResponseId }
@@ -188,7 +192,7 @@ export class OpenAiResponsesService {
     let response = await this.client.responses.create({
       model: this.model,
       instructions: params.instructions ?? this.systemInstructions,
-      input: params.input as OpenAI.Responses.ResponseCreateParams['input'],
+      input: params.input,
       tools,
       tool_choice: 'auto',
       ...(params.previousResponseId
@@ -264,14 +268,16 @@ export class OpenAiResponsesService {
     return this.client;
   }
 
-  private async *streamTextOnly(params: CreateParams): AsyncGenerator<
+  private async *streamTextOnly(
+    params: CreateParams,
+  ): AsyncGenerator<
     | { type: 'delta'; text: string }
     | { type: 'completed'; result: AiCompletionResult }
   > {
     const stream = await this.requireClient().responses.create({
       model: this.model,
       instructions: params.instructions ?? this.systemInstructions,
-      input: params.input as OpenAI.Responses.ResponseCreateParams['input'],
+      input: params.input,
       stream: true,
       ...(params.previousResponseId
         ? { previous_response_id: params.previousResponseId }

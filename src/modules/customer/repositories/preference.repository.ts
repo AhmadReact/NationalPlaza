@@ -1,8 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  CustomerPreference,
-  Prisma,
-} from '../../../generated/prisma/client';
+import { CustomerPreference, Prisma } from '../../../generated/prisma/client';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
 

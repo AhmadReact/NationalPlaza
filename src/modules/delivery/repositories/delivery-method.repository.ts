@@ -1,8 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  DeliveryMethod,
-  Prisma,
-} from '../../../generated/prisma/client';
+import { DeliveryMethod, Prisma } from '../../../generated/prisma/client';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
 

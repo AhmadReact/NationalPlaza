@@ -3,10 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Prisma,
-  ProductSpecification,
-} from '../../../generated/prisma/client';
+import { Prisma, ProductSpecification } from '../../../generated/prisma/client';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
 

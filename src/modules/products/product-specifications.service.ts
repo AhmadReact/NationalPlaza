@@ -59,9 +59,8 @@ export class ProductSpecificationsService {
     await this.requireProduct(productId);
     this.assertNoDuplicateNames(dto.items.map((item) => item.name));
 
-    const existing = await this.specificationRepository.findByProductId(
-      productId,
-    );
+    const existing =
+      await this.specificationRepository.findByProductId(productId);
     if (existing.length + dto.items.length > MAX_SPECS_PER_PRODUCT) {
       throw new BadRequestException(
         `A product can have at most ${MAX_SPECS_PER_PRODUCT} specifications`,
@@ -231,11 +230,10 @@ export class ProductSpecificationsService {
     productId: string,
     specificationId: string,
   ): Promise<ProductSpecification> {
-    const specification =
-      await this.specificationRepository.findByIdForProduct(
-        productId,
-        specificationId,
-      );
+    const specification = await this.specificationRepository.findByIdForProduct(
+      productId,
+      specificationId,
+    );
     if (!specification) {
       throw new NotFoundException('Product specification not found');
     }
@@ -248,11 +246,7 @@ export class ProductSpecificationsService {
     excludeId?: string,
   ): Promise<void> {
     if (
-      await this.specificationRepository.nameExists(
-        productId,
-        name,
-        excludeId,
-      )
+      await this.specificationRepository.nameExists(productId, name, excludeId)
     ) {
       throw new ConflictException(
         `Specification "${name}" already exists for this product`,

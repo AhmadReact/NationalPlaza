@@ -39,9 +39,7 @@ export class UpdatePreferencesDto {
   @Matches(/^[a-z]{2}(-[A-Z]{2})?$/, {
     message: 'language must be like en or en-US',
   })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   language?: string;
 
   @ApiPropertyOptional({ example: 'USD' })

@@ -283,7 +283,7 @@ When marking `SHIPPED`, you may also set tracking fields (optional):
 | `trackingNumber` | no | Courier tracking id |
 | `trackingUrl` | no | Public tracking link |
 
-Same status with no shipping-field changes is a no-op (no WhatsApp message). Status changes emit WhatsApp template notifications after the database update succeeds — see `docs/WHATSAPP.md`.
+Same status with no shipping-field changes is a no-op (no WhatsApp or email message). Status changes emit `order.status.changed` after the database update succeeds. `EmailOrderListener` and `WhatsAppOrderListener` handle that event independently — see `docs/EMAIL.md` and `docs/WHATSAPP.md`.
 
 Success → updated order + message like `Order status updated to PACKED`.
 

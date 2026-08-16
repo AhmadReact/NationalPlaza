@@ -126,7 +126,7 @@ Content-Type: application/json
 | Field | Required | Notes |
 |-------|----------|--------|
 | `guestToken` | yes | UUID from guest cart |
-| `email` | yes | Contact email (order confirmation) |
+| `email` | yes | Contact email (Resend order confirmation) |
 | `phone` | no | Contact phone |
 | `shippingAddress` | yes | Inline object (see below) |
 | `billingSameAsShipping` | no | default `true` |

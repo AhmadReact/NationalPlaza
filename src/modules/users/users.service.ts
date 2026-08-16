@@ -17,10 +17,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { QueryUsersDto } from './dto/query-users.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserResponseDto } from './dto/user-response.dto';
-import {
-  UserRepository,
-  UserWithRbac,
-} from './repositories/user.repository';
+import { UserRepository, UserWithRbac } from './repositories/user.repository';
 
 @Injectable()
 export class UsersService {

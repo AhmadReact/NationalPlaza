@@ -96,7 +96,12 @@ export class AddressRepository extends BaseRepository<
       }
 
       await tx.address.updateMany({
-        where: { userId, isDefault: true, id: { not: addressId }, ...notDeleted },
+        where: {
+          userId,
+          isDefault: true,
+          id: { not: addressId },
+          ...notDeleted,
+        },
         data: { isDefault: false },
       });
 

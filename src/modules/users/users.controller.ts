@@ -12,11 +12,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permission } from '../../generated/prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Permissions } from '../auth/decorators/permissions.decorator';
@@ -36,10 +32,7 @@ export class UsersController {
 
   @Post()
   @ApiOperation({ summary: 'Create a user' })
-  create(
-    @CurrentUser() actor: AuthenticatedUser,
-    @Body() dto: CreateUserDto,
-  ) {
+  create(@CurrentUser() actor: AuthenticatedUser, @Body() dto: CreateUserDto) {
     return this.usersService.create(dto, actor.id);
   }
 
@@ -72,11 +65,7 @@ export class UsersController {
     @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: UpdateUserExtraPermissionsDto,
   ) {
-    return this.usersService.setExtraPermissions(
-      id,
-      dto.permissions,
-      actor.id,
-    );
+    return this.usersService.setExtraPermissions(id, dto.permissions, actor.id);
   }
 
   @Delete(':id')

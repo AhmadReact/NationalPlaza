@@ -43,7 +43,7 @@ export class TransformInterceptor<T> implements NestInterceptor<
         }
 
         if (ApiResponse.isApiResponse(data)) {
-          return data as ApiResponseDto<T>;
+          return data;
         }
 
         if (

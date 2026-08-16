@@ -156,7 +156,9 @@ export class WarehousesService {
 
     const activeCount = await this.warehouseRepository.countActive();
     if (activeCount <= 1) {
-      throw new BadRequestException('At least one active warehouse is required');
+      throw new BadRequestException(
+        'At least one active warehouse is required',
+      );
     }
 
     const hasStock = await this.warehouseRepository.hasStock(id);

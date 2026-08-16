@@ -44,7 +44,8 @@ export class UpdateBrandDto {
   status?: BrandStatus;
 
   @ApiPropertyOptional({
-    description: 'Set true to remove the current logo without uploading a new one',
+    description:
+      'Set true to remove the current logo without uploading a new one',
     default: false,
   })
   @IsOptional()

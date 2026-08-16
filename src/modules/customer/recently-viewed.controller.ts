@@ -29,10 +29,7 @@ export class RecentlyViewedController {
 
   @Post()
   @ApiOperation({ summary: 'Track a product view' })
-  track(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ProductIdDto,
-  ) {
+  track(@CurrentUser() user: AuthenticatedUser, @Body() dto: ProductIdDto) {
     return this.recentlyViewedService.track(user.id, dto.productId);
   }
 

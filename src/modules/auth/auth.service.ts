@@ -13,12 +13,12 @@ import { User, UserStatus } from '../../generated/prisma/client';
 import { MailService } from '../mail/mail.service';
 import { CartService } from '../cart/cart.service';
 import { RoleRepository } from '../roles/repositories/role.repository';
-import { UserRepository, UserWithRbac } from '../users/repositories/user.repository';
-import { UsersService } from '../users/users.service';
 import {
-  AuthResponseDto,
-  AuthTokensDto,
-} from './dto/auth-response.dto';
+  UserRepository,
+  UserWithRbac,
+} from '../users/repositories/user.repository';
+import { UsersService } from '../users/users.service';
+import { AuthResponseDto, AuthTokensDto } from './dto/auth-response.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -357,7 +357,10 @@ export class AuthService {
     return this.usersService.toUserResponse(user);
   }
 
-  private toAuthResponse(user: UserWithRbac, tokens: AuthTokensDto): AuthResponseDto {
+  private toAuthResponse(
+    user: UserWithRbac,
+    tokens: AuthTokensDto,
+  ): AuthResponseDto {
     return {
       user: this.toUserResponse(user),
       tokens,

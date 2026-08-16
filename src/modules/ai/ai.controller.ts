@@ -143,8 +143,7 @@ export class AiController {
         res.write(`data: ${JSON.stringify(payload.data)}\n\n`);
       }
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Stream failed';
+      const message = error instanceof Error ? error.message : 'Stream failed';
       res.write(`event: error\n`);
       res.write(`data: ${JSON.stringify({ message })}\n\n`);
     } finally {
@@ -153,7 +152,9 @@ export class AiController {
   }
 
   @Get('memories')
-  @ApiOperation({ summary: 'List global context memories for the current user' })
+  @ApiOperation({
+    summary: 'List global context memories for the current user',
+  })
   listMemories(@CurrentUser() user: AuthenticatedUser) {
     return this.aiService.listMemories(user);
   }

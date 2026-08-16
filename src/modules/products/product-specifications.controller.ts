@@ -110,9 +110,6 @@ export class ProductSpecificationsController {
     @Param('productId', ParseUUIDPipe) productId: string,
     @Param('specificationId', ParseUUIDPipe) specificationId: string,
   ) {
-    return this.productSpecificationsService.remove(
-      productId,
-      specificationId,
-    );
+    return this.productSpecificationsService.remove(productId, specificationId);
   }
 }

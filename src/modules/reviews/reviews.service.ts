@@ -4,10 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  ReviewImage,
-  ReviewStatus,
-} from '../../generated/prisma/client';
+import { ReviewImage, ReviewStatus } from '../../generated/prisma/client';
 import { ApiResponse } from '../../common/response/api-response.helper';
 import { SupabaseStorageService } from '../../common/storage/supabase-storage.service';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
@@ -145,8 +142,10 @@ export class ReviewsService {
       throw new BadRequestException('You have already reviewed this product');
     }
 
-    const isVerifiedPurchase =
-      await this.reviewRepository.hasPurchasedProduct(user.id, productId);
+    const isVerifiedPurchase = await this.reviewRepository.hasPurchasedProduct(
+      user.id,
+      productId,
+    );
 
     const review = await this.reviewRepository.create({
       rating: dto.rating,
@@ -355,7 +354,9 @@ export class ReviewsService {
     const review = await this.requireReview(reviewId, true);
 
     if (review.userId === user.id) {
-      throw new BadRequestException('You cannot mark your own review as helpful');
+      throw new BadRequestException(
+        'You cannot mark your own review as helpful',
+      );
     }
 
     const result = await this.reviewRepository.toggleHelpfulVote(
@@ -369,9 +370,7 @@ export class ReviewsService {
         helpful: result.helpful,
         helpfulCount: result.helpfulCount,
       },
-      result.helpful
-        ? 'Marked review as helpful'
-        : 'Removed helpful vote',
+      result.helpful ? 'Marked review as helpful' : 'Removed helpful vote',
     );
   }
 
@@ -390,10 +389,7 @@ export class ReviewsService {
     if (!review) {
       throw new NotFoundException('Review not found');
     }
-    if (
-      approvedOnlyForPublic &&
-      review.status !== ReviewStatus.APPROVED
-    ) {
+    if (approvedOnlyForPublic && review.status !== ReviewStatus.APPROVED) {
       // Staff actions still go through authenticated routes; for replies/votes
       // only allow interacting with approved reviews.
       throw new NotFoundException('Review not found');
@@ -413,7 +409,10 @@ export class ReviewsService {
       throw new NotFoundException('Review not found');
     }
 
-    if (review.userId === viewer.id || STAFF_ROLE_SLUGS.includes(viewer.roleSlug)) {
+    if (
+      review.userId === viewer.id ||
+      STAFF_ROLE_SLUGS.includes(viewer.roleSlug)
+    ) {
       return;
     }
 
@@ -451,7 +450,9 @@ export class ReviewsService {
       viewerHasVotedHelpful,
       author: this.toAuthor(review.user),
       images: (review.images ?? []).map((image) => this.toImageResponse(image)),
-      replies: (review.replies ?? []).map((reply) => this.toReplyResponse(reply)),
+      replies: (review.replies ?? []).map((reply) =>
+        this.toReplyResponse(reply),
+      ),
       createdAt: review.createdAt,
       updatedAt: review.updatedAt,
     };
@@ -476,16 +477,14 @@ export class ReviewsService {
     };
   }
 
-  private toReplyResponse(
-    reply: {
-      id: string;
-      body: string;
-      userId: string;
-      createdAt: Date;
-      updatedAt: Date;
-      user: ReviewAuthor;
-    },
-  ): ReviewReplyResponseDto {
+  private toReplyResponse(reply: {
+    id: string;
+    body: string;
+    userId: string;
+    createdAt: Date;
+    updatedAt: Date;
+    user: ReviewAuthor;
+  }): ReviewReplyResponseDto {
     return {
       id: reply.id,
       body: reply.body,

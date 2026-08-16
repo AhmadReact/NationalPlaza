@@ -1,8 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  OrderStatus,
-  Prisma,
-} from '../../../generated/prisma/client';
+import { OrderStatus, Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 
 /** Orders counted toward revenue (paid through delivered). */
@@ -122,9 +119,7 @@ export class DashboardRepository {
       _count: { _all: true },
     });
 
-    const counts = new Map(
-      groups.map((row) => [row.status, row._count._all]),
-    );
+    const counts = new Map(groups.map((row) => [row.status, row._count._all]));
 
     return Object.values(OrderStatus).map((status) => ({
       status,

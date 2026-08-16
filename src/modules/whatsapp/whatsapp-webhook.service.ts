@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { timingSafeEqual } from 'crypto';
@@ -24,10 +20,7 @@ import {
   WhatsAppWebhookStatus,
   WhatsAppWebhookValue,
 } from './types/whatsapp-webhook.types';
-import {
-  maskPhoneNumber,
-  normalizePhoneNumber,
-} from './utils/phone.util';
+import { maskPhoneNumber, normalizePhoneNumber } from './utils/phone.util';
 import { sanitizeErrorMessage } from './utils/sanitize.util';
 
 const SUPPORTED_MESSAGE_TYPES = new Set([
@@ -85,7 +78,9 @@ export class WhatsAppWebhookService {
       return challenge;
     }
 
-    this.logger.warn('WhatsApp webhook verification failed: invalid mode or token');
+    this.logger.warn(
+      'WhatsApp webhook verification failed: invalid mode or token',
+    );
     throw new ForbiddenException('Webhook verification failed');
   }
 
@@ -146,10 +141,7 @@ export class WhatsAppWebhookService {
       }
     }
 
-    if (
-      !value.messages?.length &&
-      !value.statuses?.length
-    ) {
+    if (!value.messages?.length && !value.statuses?.length) {
       this.logger.debug(
         'WhatsApp webhook value contained neither messages nor statuses',
       );
@@ -279,13 +271,12 @@ export class WhatsAppWebhookService {
       waTimestamp,
     });
 
-    const notification = await this.repository.applyNotificationStatusByMessageId(
-      {
+    const notification =
+      await this.repository.applyNotificationStatusByMessageId({
         messageId: metaMessageId,
         status: mapped.notificationStatus,
         errorMessage: error.message,
-      },
-    );
+      });
 
     if (notification) {
       this.logger.log(
@@ -372,14 +363,13 @@ export class WhatsAppWebhookService {
         };
       case 'interactive': {
         const reply =
-          message.interactive?.button_reply ??
-          message.interactive?.list_reply;
+          message.interactive?.button_reply ?? message.interactive?.list_reply;
         return {
           content: reply?.title?.trim() || null,
           metadata: {
             type: 'interactive',
             interactiveType: message.interactive?.type ?? null,
-            replyId: reply && 'id' in reply ? reply.id ?? null : null,
+            replyId: reply && 'id' in reply ? (reply.id ?? null) : null,
           },
         };
       }
@@ -486,7 +476,7 @@ export class WhatsAppWebhookService {
     if (!raw || typeof raw !== 'object') {
       return null;
     }
-    return raw as WhatsAppWebhookPayload;
+    return raw;
   }
 
   private tokensMatch(provided: string, expected: string): boolean {

@@ -33,7 +33,8 @@ export class QueryCategoriesDto {
   search?: string;
 
   @ApiPropertyOptional({
-    description: 'Filter by parent id. Omit for all. Pass "null" for root categories only.',
+    description:
+      'Filter by parent id. Omit for all. Pass "null" for root categories only.',
     nullable: true,
   })
   @IsOptional()

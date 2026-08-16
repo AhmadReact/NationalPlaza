@@ -18,7 +18,7 @@ describe('WhatsAppMetaClient', () => {
 
   beforeEach(() => {
     fetchMock = jest.fn();
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
     client = new WhatsAppMetaClient({
       get: (key: string) => config[key],
     } as unknown as ConfigService);
@@ -40,12 +40,12 @@ describe('WhatsAppMetaClient', () => {
 
   it('builds a Cloud API template message request', () => {
     expect(
-      client.buildTemplateMessage('923001234567', 'order_confirmation', 'en_US', [
-        'Ali',
-        'ORD-1',
-        'Rs. 1,500',
-        '2026-08-14',
-      ]),
+      client.buildTemplateMessage(
+        '923001234567',
+        'order_confirmation',
+        'en_US',
+        ['Ali', 'ORD-1', 'Rs. 1,500', '2026-08-14'],
+      ),
     ).toEqual({
       messaging_product: 'whatsapp',
       recipient_type: 'individual',

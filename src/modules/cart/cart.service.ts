@@ -4,10 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import {
-  Product,
-  ProductStatus,
-} from '../../generated/prisma/client';
+import { Product, ProductStatus } from '../../generated/prisma/client';
 import { ApiResponse } from '../../common/response/api-response.helper';
 import { ProductRepository } from '../products/repositories/product.repository';
 import {
@@ -269,10 +266,7 @@ export class CartService {
   ): Promise<CartWithItems> {
     const quantity = dto.quantity ?? 1;
     const product = await this.requirePurchasableProduct(dto.productId);
-    const existing = await this.cartRepository.findItem(
-      cart.id,
-      dto.productId,
-    );
+    const existing = await this.cartRepository.findItem(cart.id, dto.productId);
     const nextQuantity = (existing?.quantity ?? 0) + quantity;
 
     this.assertQuantityWithinStock(nextQuantity, product.stock);
@@ -342,9 +336,7 @@ export class CartService {
 
   private assertQuantityWithinStock(quantity: number, stock: number): void {
     if (quantity > stock) {
-      throw new BadRequestException(
-        `Only ${stock} unit(s) available in stock`,
-      );
+      throw new BadRequestException(`Only ${stock} unit(s) available in stock`);
     }
   }
 
@@ -361,8 +353,7 @@ export class CartService {
       slug: product.slug,
       sku: product.sku,
       price: Number(product.price),
-      salePrice:
-        product.salePrice === null ? null : Number(product.salePrice),
+      salePrice: product.salePrice === null ? null : Number(product.salePrice),
       stock: product.stock,
       status: product.status,
     };

@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Permission } from '../../../generated/prisma/client';
-import {
-  getEffectivePermissions,
-  hasAllPermissions,
-} from './role-permissions';
+import { getEffectivePermissions, hasAllPermissions } from './role-permissions';
 
 export type RbacPermissionSource = {
   role: { slug: string; permissions: Array<{ permission: Permission }> };

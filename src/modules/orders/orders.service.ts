@@ -302,7 +302,9 @@ export class OrdersService {
     };
   }
 
-  private toShippingSnapshot(order: OrderWithItems): CheckoutAddressSnapshotDto {
+  private toShippingSnapshot(
+    order: OrderWithItems,
+  ): CheckoutAddressSnapshotDto {
     return {
       fullName: order.shippingFullName,
       phone: order.shippingPhone,

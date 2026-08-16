@@ -114,9 +114,7 @@ export class NotificationRepository extends BaseRepository<
     return this.prisma.notification.findUnique({ where: { id } });
   }
 
-  findMany(
-    params?: Prisma.NotificationFindManyArgs,
-  ): Promise<Notification[]> {
+  findMany(params?: Prisma.NotificationFindManyArgs): Promise<Notification[]> {
     return this.prisma.notification.findMany(params);
   }
 

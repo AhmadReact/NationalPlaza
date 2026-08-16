@@ -79,7 +79,7 @@ export class InventoryRepository extends BaseRepository<
     return this.prisma.stockMovement.findUnique({
       where: { id },
       include: movementWithProductInclude,
-    }) as Promise<StockMovementWithRelations | null>;
+    });
   }
 
   findMany(
@@ -94,7 +94,7 @@ export class InventoryRepository extends BaseRepository<
     return this.prisma.stockMovement.create({
       data,
       include: movementInclude,
-    }) as Promise<StockMovementWithRelations>;
+    });
   }
 
   update(
@@ -214,7 +214,7 @@ export class InventoryRepository extends BaseRepository<
 
       return {
         product: { ...product, stock: aggregate },
-        movement: movement as StockMovementWithRelations,
+        movement: movement,
         warehouseStock: newWarehouseStock,
       };
     });
@@ -322,8 +322,7 @@ export class InventoryRepository extends BaseRepository<
 
       const aggregate = await this.syncProductStockTx(tx, productId);
       const noteText =
-        notes?.trim() ||
-        `Transfer ${fromWarehouse.code} → ${toWarehouse.code}`;
+        notes?.trim() || `Transfer ${fromWarehouse.code} → ${toWarehouse.code}`;
 
       const fromMovement = await tx.stockMovement.create({
         data: {
@@ -365,8 +364,8 @@ export class InventoryRepository extends BaseRepository<
 
       return {
         product: { ...product, stock: aggregate },
-        fromMovement: fromMovement as StockMovementWithRelations,
-        toMovement: toMovement as StockMovementWithRelations,
+        fromMovement: fromMovement,
+        toMovement: toMovement,
       };
     });
   }
@@ -458,7 +457,7 @@ export class InventoryRepository extends BaseRepository<
       this.prisma.stockMovement.count({ where }),
     ]);
 
-    return { items: items as StockMovementWithRelations[], total };
+    return { items: items, total };
   }
 
   async findLowStock(params: {
@@ -514,12 +513,8 @@ export class InventoryRepository extends BaseRepository<
       select: productSelect,
     });
 
-    const orderMap = new Map(
-      lowStockRows.map((row, index) => [row.id, index]),
-    );
-    items.sort(
-      (a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0),
-    );
+    const orderMap = new Map(lowStockRows.map((row, index) => [row.id, index]));
+    items.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
 
     return { items, total };
   }

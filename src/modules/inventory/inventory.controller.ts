@@ -57,7 +57,8 @@ export class InventoryController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Transfer stock between warehouses',
-    description: 'Keeps aggregate product stock unchanged; logs TRANSFER movements on both warehouses.',
+    description:
+      'Keeps aggregate product stock unchanged; logs TRANSFER movements on both warehouses.',
   })
   transfer(
     @CurrentUser() user: AuthenticatedUser,
@@ -70,9 +71,7 @@ export class InventoryController {
   @ApiOperation({
     summary: 'Stock breakdown by warehouse for a product',
   })
-  listProductWarehouses(
-    @Param('productId', ParseUUIDPipe) productId: string,
-  ) {
+  listProductWarehouses(@Param('productId', ParseUUIDPipe) productId: string) {
     return this.inventoryService.listProductWarehouses(productId);
   }
 

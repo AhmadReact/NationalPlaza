@@ -17,9 +17,7 @@ export type AiToolCall = {
 export class AiToolsRegistry {
   private readonly logger = new Logger(AiToolsRegistry.name);
 
-  constructor(
-    private readonly productSearchTool: ProductSearchToolService,
-  ) {}
+  constructor(private readonly productSearchTool: ProductSearchToolService) {}
 
   getToolDefinitions(): FunctionTool[] {
     return [productSearchToolDefinition];

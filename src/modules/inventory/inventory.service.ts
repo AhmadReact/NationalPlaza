@@ -244,7 +244,9 @@ export class InventoryService {
     return product;
   }
 
-  private toStockResponse(product: InventoryProduct): InventoryStockResponseDto {
+  private toStockResponse(
+    product: InventoryProduct,
+  ): InventoryStockResponseDto {
     const isLowStock = product.stock <= product.lowStock;
     return {
       product: this.toProductSummary(product),

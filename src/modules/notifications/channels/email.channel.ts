@@ -20,7 +20,10 @@ export class EmailChannel implements NotificationChannelSender {
         to: input.to,
         subject: input.subject?.trim() || 'Notification',
         html: input.body,
-        text: input.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+        text: input.body
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim(),
       });
       return { success: true };
     } catch (error) {

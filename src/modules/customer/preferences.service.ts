@@ -1,8 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  CustomerPreference,
-  Prisma,
-} from '../../generated/prisma/client';
+import { CustomerPreference, Prisma } from '../../generated/prisma/client';
 import { ApiResponse } from '../../common/response/api-response.helper';
 import {
   PreferencesResponseDto,

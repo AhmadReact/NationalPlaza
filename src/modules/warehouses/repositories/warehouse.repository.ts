@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, Warehouse, WarehouseStock } from '../../../generated/prisma/client';
+import {
+  Prisma,
+  Warehouse,
+  WarehouseStock,
+} from '../../../generated/prisma/client';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { softDeletedSlug } from '../../../common/utils/slug.util';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -168,9 +172,7 @@ export class WarehouseRepository extends BaseRepository<
     return count > 0;
   }
 
-  async listStock(
-    warehouseId: string,
-  ): Promise<WarehouseStockRow[]> {
+  async listStock(warehouseId: string): Promise<WarehouseStockRow[]> {
     return this.prisma.warehouseStock.findMany({
       where: { warehouseId, quantity: { gt: 0 } },
       include: {
@@ -185,15 +187,16 @@ export class WarehouseRepository extends BaseRepository<
         },
       },
       orderBy: { quantity: 'desc' },
-    }) as Promise<WarehouseStockRow[]>;
+    });
   }
 
-  async listProductStock(
-    productId: string,
-  ): Promise<
+  async listProductStock(productId: string): Promise<
     Array<
       WarehouseStock & {
-        warehouse: Pick<Warehouse, 'id' | 'code' | 'name' | 'isDefault' | 'isActive'>;
+        warehouse: Pick<
+          Warehouse,
+          'id' | 'code' | 'name' | 'isDefault' | 'isActive'
+        >;
       }
     >
   > {

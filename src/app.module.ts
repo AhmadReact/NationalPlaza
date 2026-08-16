@@ -13,6 +13,7 @@ import { CouponsModule } from './modules/coupons/coupons.module';
 import { CustomerModule } from './modules/customer/customer.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
+import { EmailModule } from './modules/email/email.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { MailModule } from './modules/mail/mail.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -54,10 +55,10 @@ import { PrismaModule } from './prisma/prisma.module';
     RolesModule,
     DashboardModule,
     NotificationsModule,
+    EmailModule,
     WhatsAppModule,
     AiModule,
     AuthModule,
   ],
 })
 export class AppModule {}
-

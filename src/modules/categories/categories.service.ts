@@ -25,10 +25,14 @@ export class CategoriesService {
 
   async create(dto: CreateCategoryDto) {
     const name = dto.name.trim();
-    const slug = await this.resolveUniqueSlug(dto.slug?.trim() || slugify(name));
+    const slug = await this.resolveUniqueSlug(
+      dto.slug?.trim() || slugify(name),
+    );
 
     if (!slug) {
-      throw new BadRequestException('Unable to generate a valid slug from name');
+      throw new BadRequestException(
+        'Unable to generate a valid slug from name',
+      );
     }
 
     if (dto.parentId) {
@@ -42,9 +46,7 @@ export class CategoriesService {
       image: dto.image?.trim() || null,
       isActive: dto.isActive ?? true,
       sortOrder: dto.sortOrder ?? 0,
-      ...(dto.parentId
-        ? { parent: { connect: { id: dto.parentId } } }
-        : {}),
+      ...(dto.parentId ? { parent: { connect: { id: dto.parentId } } } : {}),
     });
 
     return ApiResponse.created(
@@ -191,7 +193,8 @@ export class CategoriesService {
     }
 
     const restoredSlug = await this.resolveUniqueSlug(
-      slugify(category.name) || category.slug.replace(/-deleted-[a-f0-9]+$/i, ''),
+      slugify(category.name) ||
+        category.slug.replace(/-deleted-[a-f0-9]+$/i, ''),
       id,
     );
 

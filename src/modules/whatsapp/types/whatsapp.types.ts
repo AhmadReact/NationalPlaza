@@ -27,8 +27,7 @@ export type WhatsAppTemplateMessageRequest = {
 };
 
 export type WhatsAppMessageRequest =
-  | WhatsAppTextMessageRequest
-  | WhatsAppTemplateMessageRequest;
+  WhatsAppTextMessageRequest | WhatsAppTemplateMessageRequest;
 
 export type WhatsAppApiSuccess = {
   messaging_product?: string;
@@ -56,4 +55,6 @@ export type WhatsAppSendResult = {
   retryable: boolean;
 };
 
-export const RETRYABLE_HTTP_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
+export const RETRYABLE_HTTP_STATUS = new Set([
+  408, 425, 429, 500, 502, 503, 504,
+]);

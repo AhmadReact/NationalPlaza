@@ -202,13 +202,13 @@ describe('WhatsAppWebhookService', () => {
         ],
       });
 
-      expect(repository.applyNotificationStatusByMessageId).toHaveBeenCalledWith(
-        {
-          messageId: 'wamid.outbound-1',
-          status: WhatsAppNotificationStatus.DELIVERED,
-          errorMessage: null,
-        },
-      );
+      expect(
+        repository.applyNotificationStatusByMessageId,
+      ).toHaveBeenCalledWith({
+        messageId: 'wamid.outbound-1',
+        status: WhatsAppNotificationStatus.DELIVERED,
+        errorMessage: null,
+      });
     });
   });
 });

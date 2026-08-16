@@ -26,10 +26,7 @@ import {
   WhatsAppNotificationRepository,
   WhatsAppNotificationWithOrder,
 } from './repositories/whatsapp-notification.repository';
-import {
-  maskPhoneNumber,
-  normalizePhoneNumber,
-} from './utils/phone.util';
+import { maskPhoneNumber, normalizePhoneNumber } from './utils/phone.util';
 import {
   formatOrderDate,
   sanitizeErrorMessage,
@@ -641,9 +638,7 @@ export class WhatsAppService {
     return null;
   }
 
-  private eventTypeForStatus(
-    status: OrderStatus,
-  ): WhatsAppEventType | null {
+  private eventTypeForStatus(status: OrderStatus): WhatsAppEventType | null {
     switch (status) {
       case OrderStatus.PAID:
         return WhatsAppEventType.ORDER_PAID;
@@ -676,22 +671,28 @@ export class WhatsAppService {
   isConfigured(): boolean {
     return Boolean(
       this.configService.get<string>('whatsapp.accessToken')?.trim() &&
-        this.configService.get<string>('whatsapp.phoneNumberId')?.trim() &&
-        this.configService.get<string>('whatsapp.businessAccountId')?.trim(),
+      this.configService.get<string>('whatsapp.phoneNumberId')?.trim() &&
+      this.configService.get<string>('whatsapp.businessAccountId')?.trim(),
     );
   }
 
   private estimatedDelivery(order: OrderNotificationPayload): string {
-    const created = order.createdAt instanceof Date
-      ? order.createdAt
-      : new Date(order.createdAt);
+    const created =
+      order.createdAt instanceof Date
+        ? order.createdAt
+        : new Date(order.createdAt);
     const estimate = new Date(created.getTime());
     estimate.setUTCDate(estimate.getUTCDate() + 3);
     return formatOrderDate(estimate);
   }
 
   private getTemplateName(
-    key: 'orderConfirmation' | 'orderStatus' | 'shipment' | 'delivered' | 'cancelled',
+    key:
+      | 'orderConfirmation'
+      | 'orderStatus'
+      | 'shipment'
+      | 'delivered'
+      | 'cancelled',
   ): string {
     return (
       this.configService.get<string>(`whatsapp.templates.${key}`)?.trim() ?? ''

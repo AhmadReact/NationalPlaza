@@ -17,10 +17,7 @@ import {
   UpdateNotificationTemplateDto,
 } from './dto/notification.dto';
 import { NotificationTemplateRepository } from './repositories/notification.repository';
-import {
-  extractTemplateVariables,
-  renderTemplate,
-} from './template-renderer';
+import { extractTemplateVariables, renderTemplate } from './template-renderer';
 
 @Injectable()
 export class NotificationTemplatesService {
@@ -79,7 +76,7 @@ export class NotificationTemplatesService {
     const existing = await this.requireTemplate(id);
     const channel = dto.channel ?? existing.channel;
     const subject =
-      dto.subject !== undefined ? dto.subject : existing.subject ?? undefined;
+      dto.subject !== undefined ? dto.subject : (existing.subject ?? undefined);
     this.assertSubjectForChannel(channel, subject);
 
     if (dto.code !== undefined || dto.channel !== undefined) {
@@ -97,7 +94,9 @@ export class NotificationTemplatesService {
     }
 
     const template = await this.templateRepository.update(id, {
-      ...(dto.code !== undefined ? { code: dto.code.trim().toUpperCase() } : {}),
+      ...(dto.code !== undefined
+        ? { code: dto.code.trim().toUpperCase() }
+        : {}),
       ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
       ...(dto.description !== undefined
         ? { description: dto.description?.trim() || null }

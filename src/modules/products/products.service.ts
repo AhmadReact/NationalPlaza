@@ -4,10 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Prisma,
-  ProductStatus,
-} from '../../generated/prisma/client';
+import { Prisma, ProductStatus } from '../../generated/prisma/client';
 import { ApiResponse } from '../../common/response/api-response.helper';
 import { slugify } from '../../common/utils/slug.util';
 import { BrandRepository } from '../brands/repositories/brand.repository';
@@ -34,10 +31,14 @@ export class ProductsService {
   async create(dto: CreateProductDto) {
     const name = dto.name.trim();
     const sku = dto.sku.trim().toUpperCase();
-    const slug = await this.resolveUniqueSlug(dto.slug?.trim() || slugify(name));
+    const slug = await this.resolveUniqueSlug(
+      dto.slug?.trim() || slugify(name),
+    );
 
     if (!slug) {
-      throw new BadRequestException('Unable to generate a valid slug from name');
+      throw new BadRequestException(
+        'Unable to generate a valid slug from name',
+      );
     }
 
     await this.ensureSkuAvailable(sku);
@@ -364,7 +365,9 @@ export class ProductsService {
     return candidate;
   }
 
-  private toDecimalNumber(value: Prisma.Decimal | number | null): number | null {
+  private toDecimalNumber(
+    value: Prisma.Decimal | number | null,
+  ): number | null {
     if (value === null || value === undefined) {
       return null;
     }

@@ -81,7 +81,11 @@ export class WhatsAppMetaClient {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       lastResult = await this.postMessage(url, accessToken, payload, timeoutMs);
 
-      if (lastResult.success || !lastResult.retryable || attempt === maxRetries) {
+      if (
+        lastResult.success ||
+        !lastResult.retryable ||
+        attempt === maxRetries
+      ) {
         return lastResult;
       }
 
@@ -192,8 +196,7 @@ export class WhatsAppMetaClient {
   ): string {
     const apiError = (body as WhatsAppApiErrorBody).error;
     const message =
-      apiError?.message ||
-      `WhatsApp API request failed with HTTP ${status}`;
+      apiError?.message || `WhatsApp API request failed with HTTP ${status}`;
     return sanitizeErrorMessage(message, accessToken);
   }
 
@@ -221,9 +224,7 @@ export class WhatsAppMetaClient {
   }
 
   private getTimeoutMs(): number {
-    const timeout = this.configService.get<number>(
-      'whatsapp.requestTimeoutMs',
-    );
+    const timeout = this.configService.get<number>('whatsapp.requestTimeoutMs');
     return Number.isFinite(timeout) && (timeout as number) > 0
       ? (timeout as number)
       : 10_000;

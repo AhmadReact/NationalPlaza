@@ -34,10 +34,7 @@ export class CustomerCartController {
 
   @Post('items')
   @ApiOperation({ summary: 'Add an item to the customer cart' })
-  addItem(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: AddCartItemDto,
-  ) {
+  addItem(@CurrentUser() user: AuthenticatedUser, @Body() dto: AddCartItemDto) {
     return this.cartService.addCustomerItem(user.id, dto);
   }
 
@@ -73,10 +70,7 @@ export class CustomerCartController {
   @ApiOperation({
     summary: 'Merge a guest cart into the customer cart after login',
   })
-  merge(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: MergeCartDto,
-  ) {
+  merge(@CurrentUser() user: AuthenticatedUser, @Body() dto: MergeCartDto) {
     return this.cartService.mergeGuestCart(user.id, dto.guestToken);
   }
 }

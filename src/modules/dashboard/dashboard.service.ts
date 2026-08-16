@@ -194,7 +194,7 @@ export class DashboardService {
         throw new BadRequestException('Invalid from/to date');
       }
       if (from >= to) {
-        throw new BadRequestException("`from` must be before `to`");
+        throw new BadRequestException('`from` must be before `to`');
       }
 
       const durationMs = to.getTime() - from.getTime();

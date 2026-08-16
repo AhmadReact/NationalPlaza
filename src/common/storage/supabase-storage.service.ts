@@ -42,8 +42,7 @@ export class SupabaseStorageService implements OnModuleInit {
     this.bucket =
       this.configService.get<string>('supabase.storageBucket') ??
       'product-images';
-    const maxMb =
-      this.configService.get<number>('upload.maxFileSizeMb') ?? 5;
+    const maxMb = this.configService.get<number>('upload.maxFileSizeMb') ?? 5;
     this.maxFileSizeBytes = maxMb * 1024 * 1024;
   }
 
@@ -96,11 +95,13 @@ export class SupabaseStorageService implements OnModuleInit {
       (extname(file.originalname).toLowerCase() || '.png');
     const path = `${folder.replace(/^\/+|\/+$/g, '')}/${randomUUID()}${extension}`;
 
-    const { error } = await client.storage.from(this.bucket).upload(path, file.buffer, {
-      contentType: file.mimetype,
-      upsert: false,
-      cacheControl: '3600',
-    });
+    const { error } = await client.storage
+      .from(this.bucket)
+      .upload(path, file.buffer, {
+        contentType: file.mimetype,
+        upsert: false,
+        cacheControl: '3600',
+      });
 
     if (error) {
       this.logger.error(`Supabase upload failed: ${error.message}`);
@@ -121,13 +122,17 @@ export class SupabaseStorageService implements OnModuleInit {
 
     const client = this.client;
     if (!client) {
-      this.logger.warn(`Skipping storage delete; Supabase not configured: ${path}`);
+      this.logger.warn(
+        `Skipping storage delete; Supabase not configured: ${path}`,
+      );
       return;
     }
 
     const { error } = await client.storage.from(this.bucket).remove([path]);
     if (error) {
-      this.logger.warn(`Failed to delete storage object ${path}: ${error.message}`);
+      this.logger.warn(
+        `Failed to delete storage object ${path}: ${error.message}`,
+      );
     }
   }
 
@@ -143,11 +148,11 @@ export class SupabaseStorageService implements OnModuleInit {
       return;
     }
 
-    const { error } = await client.storage.from(this.bucket).remove(uniquePaths);
+    const { error } = await client.storage
+      .from(this.bucket)
+      .remove(uniquePaths);
     if (error) {
-      this.logger.warn(
-        `Failed to delete storage objects: ${error.message}`,
-      );
+      this.logger.warn(`Failed to delete storage objects: ${error.message}`);
     }
   }
 
@@ -179,11 +184,14 @@ export class SupabaseStorageService implements OnModuleInit {
       return;
     }
 
-    const { error: createError } = await client.storage.createBucket(this.bucket, {
-      public: true,
-      fileSizeLimit: this.maxFileSizeBytes,
-      allowedMimeTypes: [...ALLOWED_MIME_TYPES],
-    });
+    const { error: createError } = await client.storage.createBucket(
+      this.bucket,
+      {
+        public: true,
+        fileSizeLimit: this.maxFileSizeBytes,
+        allowedMimeTypes: [...ALLOWED_MIME_TYPES],
+      },
+    );
 
     if (createError) {
       if (/already exists/i.test(createError.message)) {

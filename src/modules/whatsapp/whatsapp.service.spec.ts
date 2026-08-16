@@ -288,7 +288,7 @@ describe('WhatsAppService', () => {
         },
       ],
       total: 1,
-    } as never);
+    });
 
     const result = await service.listNotifications({ page: 1, limit: 20 });
 

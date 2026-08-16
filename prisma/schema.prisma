@@ -117,11 +117,11 @@ model UserExtraPermission {
 }
 
 model User {
-  id           String  @id @default(uuid()) @db.Uuid
-  email        String  @unique
-  passwordHash String  @map("password_hash")
-  firstName    String  @map("first_name")
-  lastName     String  @map("last_name")
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  firstName    String     @map("first_name")
+  lastName     String     @map("last_name")
   phone        String?
   avatar       String?
   roleId       String     @map("role_id") @db.Uuid
@@ -139,26 +139,27 @@ model User {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  refreshTokens RefreshToken[]
-  addresses     Address[]
-  wishlistItems WishlistItem[]
-  recentlyViewedItems RecentlyViewedItem[]
-  preferences   CustomerPreference?
-  cart          Cart?
-  orders        Order[]
-  couponRedemptions CouponRedemption[]
-  productReviews    ProductReview[]
-  reviewReplies     ReviewReply[]
-  reviewHelpfulVotes ReviewHelpfulVote[]
-  stockMovements    StockMovement[]
-  notifications     Notification[]
-  pushDevices       PushDevice[]
-  aiConversations   AiConversation[]
-  aiMemories        AiMemory[]
-  whatsappNotifications  WhatsAppNotification[]
-  whatsappConversations  WhatsAppConversation[]
-  extraPermissions       UserExtraPermission[]  @relation("UserExtraPermissions")
-  grantedExtraPermissions UserExtraPermission[] @relation("GrantedExtraPermissions")
+  refreshTokens           RefreshToken[]
+  addresses               Address[]
+  wishlistItems           WishlistItem[]
+  recentlyViewedItems     RecentlyViewedItem[]
+  preferences             CustomerPreference?
+  cart                    Cart?
+  orders                  Order[]
+  couponRedemptions       CouponRedemption[]
+  productReviews          ProductReview[]
+  reviewReplies           ReviewReply[]
+  reviewHelpfulVotes      ReviewHelpfulVote[]
+  stockMovements          StockMovement[]
+  notifications           Notification[]
+  pushDevices             PushDevice[]
+  aiConversations         AiConversation[]
+  aiMemories              AiMemory[]
+  whatsappNotifications   WhatsAppNotification[]
+  whatsappConversations   WhatsAppConversation[]
+  extraPermissions        UserExtraPermission[]  @relation("UserExtraPermissions")
+  grantedExtraPermissions UserExtraPermission[]  @relation("GrantedExtraPermissions")
+  emailNotifications      EmailNotification[]
 
   @@index([email])
   @@index([roleId])
@@ -192,7 +193,7 @@ model Category {
   isActive    Boolean @default(true) @map("is_active")
   sortOrder   Int     @default(0) @map("sort_order")
 
-  parentId String? @map("parent_id") @db.Uuid
+  parentId String?    @map("parent_id") @db.Uuid
   parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
   children Category[] @relation("CategoryHierarchy")
   products Product[]
@@ -247,17 +248,17 @@ model Product {
   brandId    String @map("brand_id") @db.Uuid
   categoryId String @map("category_id") @db.Uuid
 
-  brand    Brand    @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  images   ProductImage[]
-  specifications ProductSpecification[]
-  wishlistItems WishlistItem[]
+  brand               Brand                  @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  category            Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images              ProductImage[]
+  specifications      ProductSpecification[]
+  wishlistItems       WishlistItem[]
   recentlyViewedItems RecentlyViewedItem[]
-  cartItems CartItem[]
-  orderItems OrderItem[]
-  reviews  ProductReview[]
-  stockMovements StockMovement[]
-  warehouseStocks WarehouseStock[]
+  cartItems           CartItem[]
+  orderItems          OrderItem[]
+  reviews             ProductReview[]
+  stockMovements      StockMovement[]
+  warehouseStocks     WarehouseStock[]
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -442,17 +443,17 @@ model DeliveryMethod {
 }
 
 model Coupon {
-  id           String     @id @default(uuid()) @db.Uuid
-  code         String     @unique
-  type         CouponType
-  value        Decimal    @db.Decimal(12, 2)
-  minSubtotal  Decimal?   @map("min_subtotal") @db.Decimal(12, 2)
-  maxDiscount  Decimal?   @map("max_discount") @db.Decimal(12, 2)
-  startsAt     DateTime?  @map("starts_at")
-  endsAt       DateTime?  @map("ends_at")
-  usageLimit   Int?       @map("usage_limit")
-  usedCount    Int        @default(0) @map("used_count")
-  isActive     Boolean    @default(true) @map("is_active")
+  id          String     @id @default(uuid()) @db.Uuid
+  code        String     @unique
+  type        CouponType
+  value       Decimal    @db.Decimal(12, 2)
+  minSubtotal Decimal?   @map("min_subtotal") @db.Decimal(12, 2)
+  maxDiscount Decimal?   @map("max_discount") @db.Decimal(12, 2)
+  startsAt    DateTime?  @map("starts_at")
+  endsAt      DateTime?  @map("ends_at")
+  usageLimit  Int?       @map("usage_limit")
+  usedCount   Int        @default(0) @map("used_count")
+  isActive    Boolean    @default(true) @map("is_active")
 
   orders      Order[]
   redemptions CouponRedemption[]
@@ -489,9 +490,9 @@ model Order {
   couponCode String? @map("coupon_code")
   coupon     Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
 
-  deliveryMethodId    String? @map("delivery_method_id") @db.Uuid
-  deliveryMethodName  String  @map("delivery_method_name")
-  deliveryMethodPrice Decimal @map("delivery_method_price") @db.Decimal(12, 2)
+  deliveryMethodId    String?         @map("delivery_method_id") @db.Uuid
+  deliveryMethodName  String          @map("delivery_method_name")
+  deliveryMethodPrice Decimal         @map("delivery_method_price") @db.Decimal(12, 2)
   deliveryMethod      DeliveryMethod? @relation(fields: [deliveryMethodId], references: [id], onDelete: SetNull)
 
   billingSameAsShipping Boolean @default(true) @map("billing_same_as_shipping")
@@ -520,9 +521,10 @@ model Order {
   trackingNumber String? @map("tracking_number")
   trackingUrl    String? @map("tracking_url")
 
-  items       OrderItem[]
-  redemptions CouponRedemption[]
+  items                 OrderItem[]
+  redemptions           CouponRedemption[]
   whatsappNotifications WhatsAppNotification[]
+  emailNotifications    EmailNotification[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -662,18 +664,18 @@ model ReviewHelpfulVote {
 }
 
 model StockMovement {
-  id            String               @id @default(uuid()) @db.Uuid
-  productId     String               @map("product_id") @db.Uuid
-  warehouseId   String               @map("warehouse_id") @db.Uuid
+  id            String              @id @default(uuid()) @db.Uuid
+  productId     String              @map("product_id") @db.Uuid
+  warehouseId   String              @map("warehouse_id") @db.Uuid
   type          StockMovementType
-  reason        StockMovementReason  @default(MANUAL)
+  reason        StockMovementReason @default(MANUAL)
   quantity      Int
-  previousStock Int                  @map("previous_stock")
-  newStock      Int                  @map("new_stock")
+  previousStock Int                 @map("previous_stock")
+  newStock      Int                 @map("new_stock")
   notes         String?
-  referenceType String?              @map("reference_type")
-  referenceId   String?              @map("reference_id") @db.Uuid
-  createdById   String?              @map("created_by_id") @db.Uuid
+  referenceType String?             @map("reference_type")
+  referenceId   String?             @map("reference_id") @db.Uuid
+  createdById   String?             @map("created_by_id") @db.Uuid
 
   product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
   warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
@@ -762,14 +764,14 @@ enum PushPlatform {
 }
 
 model NotificationTemplate {
-  id          String               @id @default(uuid()) @db.Uuid
+  id          String              @id @default(uuid()) @db.Uuid
   code        String
   name        String
   description String?
   channel     NotificationChannel
   subject     String?
   body        String
-  isActive    Boolean              @default(true) @map("is_active")
+  isActive    Boolean             @default(true) @map("is_active")
 
   notifications Notification[]
 
@@ -814,13 +816,13 @@ model Notification {
 }
 
 model PushDevice {
-  id        String       @id @default(uuid()) @db.Uuid
-  userId    String       @map("user_id") @db.Uuid
-  token     String       @unique
-  platform  PushPlatform
-  label     String?
-  isActive  Boolean      @default(true) @map("is_active")
-  lastUsedAt DateTime?   @map("last_used_at")
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  token      String       @unique
+  platform   PushPlatform
+  label      String?
+  isActive   Boolean      @default(true) @map("is_active")
+  lastUsedAt DateTime?    @map("last_used_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -840,13 +842,13 @@ enum AiMessageRole {
 }
 
 model AiConversation {
-  id                 String  @id @default(uuid()) @db.Uuid
-  userId             String  @map("user_id") @db.Uuid
-  title              String?
-  summary            String?
-  lastResponseId     String? @map("last_response_id")
-  model              String?
-  isArchived         Boolean @default(false) @map("is_archived")
+  id             String  @id @default(uuid()) @db.Uuid
+  userId         String  @map("user_id") @db.Uuid
+  title          String?
+  summary        String?
+  lastResponseId String? @map("last_response_id")
+  model          String?
+  isArchived     Boolean @default(false) @map("is_archived")
 
   user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages AiMessage[]
@@ -955,19 +957,19 @@ enum WhatsAppMessageType {
 }
 
 model WhatsAppNotification {
-  id           String                      @id @default(uuid()) @db.Uuid
-  orderId      String                      @map("order_id") @db.Uuid
-  customerId   String?                     @map("customer_id") @db.Uuid
-  phoneNumber  String                      @map("phone_number")
-  eventType    WhatsAppEventType           @map("event_type")
-  templateName String                      @map("template_name")
-  status       WhatsAppNotificationStatus  @default(PENDING)
-  messageId    String?                     @map("message_id")
-  errorMessage String?                     @map("error_message")
-  attempts     Int                         @default(0)
-  createdAt    DateTime                    @default(now()) @map("created_at")
-  sentAt       DateTime?                   @map("sent_at")
-  updatedAt    DateTime                    @updatedAt @map("updated_at")
+  id           String                     @id @default(uuid()) @db.Uuid
+  orderId      String                     @map("order_id") @db.Uuid
+  customerId   String?                    @map("customer_id") @db.Uuid
+  phoneNumber  String                     @map("phone_number")
+  eventType    WhatsAppEventType          @map("event_type")
+  templateName String                     @map("template_name")
+  status       WhatsAppNotificationStatus @default(PENDING)
+  messageId    String?                    @map("message_id")
+  errorMessage String?                    @map("error_message")
+  attempts     Int                        @default(0)
+  createdAt    DateTime                   @default(now()) @map("created_at")
+  sentAt       DateTime?                  @map("sent_at")
+  updatedAt    DateTime                   @updatedAt @map("updated_at")
 
   order    Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   customer User? @relation(fields: [customerId], references: [id], onDelete: SetNull)
@@ -1023,4 +1025,51 @@ model WhatsAppMessage {
   @@index([conversationId, createdAt])
   @@index([status])
   @@map("whatsapp_messages")
+}
+
+/// Transactional email log (Resend). Distinct from in-app Notification rows.
+/// Additional types (welcome, password reset, invoices, admin alerts) can be
+/// added here later without changing the send pipeline.
+enum EmailNotificationType {
+  ORDER_CONFIRMATION
+  ORDER_STATUS
+  ORDER_SHIPPED
+  ORDER_DELIVERED
+  ORDER_CANCELLED
+}
+
+enum EmailNotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model EmailNotification {
+  id                String                  @id @default(uuid()) @db.Uuid
+  idempotencyKey    String                  @unique @map("idempotency_key")
+  orderId           String?                 @map("order_id") @db.Uuid
+  customerId        String?                 @map("customer_id") @db.Uuid
+  recipient         String
+  type              EmailNotificationType
+  subject           String
+  provider          String                  @default("resend")
+  providerMessageId String?                 @map("provider_message_id")
+  status            EmailNotificationStatus @default(PENDING)
+  errorMessage      String?                 @map("error_message")
+  attempts          Int                     @default(0)
+  sentAt            DateTime?               @map("sent_at")
+  createdAt         DateTime                @default(now()) @map("created_at")
+  updatedAt         DateTime                @updatedAt @map("updated_at")
+
+  order    Order? @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer User?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([customerId])
+  @@index([type])
+  @@index([status, createdAt])
+  @@index([recipient])
+  @@index([createdAt])
+  @@index([providerMessageId])
+  @@map("email_notifications")
 }

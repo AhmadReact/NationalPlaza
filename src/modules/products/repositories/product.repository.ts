@@ -260,10 +260,7 @@ export class ProductRepository extends BaseRepository<
     return existing !== null;
   }
 
-  async barcodeExists(
-    barcode: string,
-    excludeId?: string,
-  ): Promise<boolean> {
+  async barcodeExists(barcode: string, excludeId?: string): Promise<boolean> {
     const existing = await this.prisma.product.findFirst({
       where: {
         barcode,

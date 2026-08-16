@@ -54,7 +54,9 @@ export class ReviewsController {
 
   @Public()
   @Get('products/:productId/reviews/summary')
-  @ApiOperation({ summary: 'Get average rating and star breakdown for a product' })
+  @ApiOperation({
+    summary: 'Get average rating and star breakdown for a product',
+  })
   getSummary(@Param('productId', ParseUUIDPipe) productId: string) {
     return this.reviewsService.getProductSummary(productId);
   }

@@ -31,10 +31,7 @@ export class AiConversationRepository extends BaseRepository<
     });
   }
 
-  findByIdForUser(
-    id: string,
-    userId: string,
-  ): Promise<AiConversation | null> {
+  findByIdForUser(id: string, userId: string): Promise<AiConversation | null> {
     return this.prisma.aiConversation.findFirst({
       where: { id, userId, ...notDeleted },
     });

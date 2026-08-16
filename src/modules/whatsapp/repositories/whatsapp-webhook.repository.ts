@@ -11,10 +11,7 @@ import {
   WhatsAppNotificationStatus,
 } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
-import {
-  normalizePhoneNumber,
-  phoneLookupVariants,
-} from '../utils/phone.util';
+import { normalizePhoneNumber, phoneLookupVariants } from '../utils/phone.util';
 
 export type CreateInboundMessageInput = {
   conversationId: string;
@@ -118,10 +115,7 @@ export class WhatsAppWebhookRepository {
     if (existing) {
       const data: Prisma.WhatsAppConversationUpdateInput = {};
 
-      if (
-        params.displayName &&
-        params.displayName !== existing.displayName
-      ) {
+      if (params.displayName && params.displayName !== existing.displayName) {
         data.displayName = params.displayName;
       }
 

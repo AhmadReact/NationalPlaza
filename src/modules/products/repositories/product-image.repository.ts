@@ -118,9 +118,7 @@ export class ProductImageRepository extends BaseRepository<
 
       for (const item of items) {
         if (!existingIds.has(item.id)) {
-          throw new NotFoundException(
-            `Product image not found: ${item.id}`,
-          );
+          throw new NotFoundException(`Product image not found: ${item.id}`);
         }
       }
 
@@ -140,9 +138,7 @@ export class ProductImageRepository extends BaseRepository<
     });
   }
 
-  async promoteNextThumbnail(
-    productId: string,
-  ): Promise<ProductImage | null> {
+  async promoteNextThumbnail(productId: string): Promise<ProductImage | null> {
     const next = await this.prisma.productImage.findFirst({
       where: { productId },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],

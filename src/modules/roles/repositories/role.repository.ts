@@ -1,9 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  Permission,
-  Prisma,
-  Role,
-} from '../../../generated/prisma/client';
+import { Permission, Prisma, Role } from '../../../generated/prisma/client';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { PrismaService } from '../../../prisma/prisma.service';
 
@@ -65,7 +61,10 @@ export class RoleRepository extends BaseRepository<
     });
   }
 
-  update(id: string, data: Prisma.RoleUpdateInput): Promise<RoleWithPermissions> {
+  update(
+    id: string,
+    data: Prisma.RoleUpdateInput,
+  ): Promise<RoleWithPermissions> {
     return this.prisma.role.update({
       where: { id },
       data,

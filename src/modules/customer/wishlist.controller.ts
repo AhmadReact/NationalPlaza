@@ -39,10 +39,7 @@ export class WishlistController {
 
   @Post()
   @ApiOperation({ summary: 'Add a product to the wishlist (Create)' })
-  create(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ProductIdDto,
-  ) {
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: ProductIdDto) {
     return this.wishlistService.create(user.id, dto.productId);
   }
 
@@ -52,10 +49,7 @@ export class WishlistController {
     summary: 'Toggle wishlist membership for a product (Update)',
     description: 'Adds the product if missing; removes it if already present.',
   })
-  toggle(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ProductIdDto,
-  ) {
+  toggle(@CurrentUser() user: AuthenticatedUser, @Body() dto: ProductIdDto) {
     return this.wishlistService.toggle(user.id, dto.productId);
   }
 

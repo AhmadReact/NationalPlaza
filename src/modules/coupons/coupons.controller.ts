@@ -54,10 +54,7 @@ export class CouponsController {
   @ApiBearerAuth()
   @Permissions(Permission.COUPONS)
   @ApiOperation({ summary: 'Update a coupon' })
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateCouponDto,
-  ) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCouponDto) {
     return this.couponsService.update(id, dto);
   }
 

@@ -81,7 +81,7 @@ export class ReviewRepository extends BaseRepository<
     return this.prisma.productReview.findFirst({
       where: { id, ...notDeleted },
       include: reviewInclude(viewerUserId),
-    }) as Promise<ReviewWithRelations | null>;
+    });
   }
 
   findByIdIncludingDeleted(id: string): Promise<ProductReview | null> {
@@ -97,7 +97,9 @@ export class ReviewRepository extends BaseRepository<
     });
   }
 
-  findMany(params?: Prisma.ProductReviewFindManyArgs): Promise<ProductReview[]> {
+  findMany(
+    params?: Prisma.ProductReviewFindManyArgs,
+  ): Promise<ProductReview[]> {
     return this.prisma.productReview.findMany(params);
   }
 
@@ -164,16 +166,14 @@ export class ReviewRepository extends BaseRepository<
       this.prisma.productReview.count({ where }),
     ]);
 
-    return { items: items as ReviewWithRelations[], total };
+    return { items: items, total };
   }
 
-  create(
-    data: Prisma.ProductReviewCreateInput,
-  ): Promise<ReviewWithRelations> {
+  create(data: Prisma.ProductReviewCreateInput): Promise<ReviewWithRelations> {
     return this.prisma.productReview.create({
       data,
       include: reviewInclude(),
-    }) as Promise<ReviewWithRelations>;
+    });
   }
 
   update(
@@ -184,7 +184,7 @@ export class ReviewRepository extends BaseRepository<
       where: { id },
       data,
       include: reviewInclude(),
-    }) as Promise<ReviewWithRelations>;
+    });
   }
 
   async softDelete(id: string): Promise<ProductReview> {
@@ -240,9 +240,7 @@ export class ReviewRepository extends BaseRepository<
 
     return {
       averageRating:
-        totalReviews > 0
-          ? Math.round((ratingSum / totalReviews) * 10) / 10
-          : 0,
+        totalReviews > 0 ? Math.round((ratingSum / totalReviews) * 10) / 10 : 0,
       totalReviews,
       ratingCounts,
     };
@@ -268,16 +266,11 @@ export class ReviewRepository extends BaseRepository<
       .then((count) => count > 0);
   }
 
-  createImage(
-    data: Prisma.ReviewImageCreateInput,
-  ): Promise<ReviewImage> {
+  createImage(data: Prisma.ReviewImageCreateInput): Promise<ReviewImage> {
     return this.prisma.reviewImage.create({ data });
   }
 
-  findImage(
-    reviewId: string,
-    imageId: string,
-  ): Promise<ReviewImage | null> {
+  findImage(reviewId: string, imageId: string): Promise<ReviewImage | null> {
     return this.prisma.reviewImage.findFirst({
       where: { id: imageId, reviewId },
     });
@@ -306,7 +299,7 @@ export class ReviewRepository extends BaseRepository<
     return this.prisma.reviewReply.create({
       data,
       include: { user: { select: authorSelect } },
-    }) as Promise<ReviewReply & { user: ReviewAuthor }>;
+    });
   }
 
   findReply(
@@ -316,7 +309,7 @@ export class ReviewRepository extends BaseRepository<
     return this.prisma.reviewReply.findFirst({
       where: { id: replyId, reviewId, deletedAt: null },
       include: { user: { select: authorSelect } },
-    }) as Promise<(ReviewReply & { user: ReviewAuthor }) | null>;
+    });
   }
 
   updateReply(
@@ -327,7 +320,7 @@ export class ReviewRepository extends BaseRepository<
       where: { id: replyId },
       data,
       include: { user: { select: authorSelect } },
-    }) as Promise<ReviewReply & { user: ReviewAuthor }>;
+    });
   }
 
   softDeleteReply(replyId: string): Promise<ReviewReply> {

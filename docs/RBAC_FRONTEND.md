@@ -146,7 +146,7 @@ This is the mapping that matches the backend. One permission can unlock several 
 | `INVENTORY`       | Inventory, Warehouses |
 | `COUPONS`         | Coupons |
 | `REVIEWS`         | Review moderation (`/reviews` admin) |
-| `NOTIFICATIONS`   | Notifications, Templates, WhatsApp |
+| `NOTIFICATIONS`   | Notifications, Templates, WhatsApp, Email |
 | `USERS`           | Users, Roles |
 
 Example nav config:
@@ -171,6 +171,7 @@ const ADMIN_NAV: NavItem[] = [
   { label: 'Reviews', href: '/admin/reviews', permission: 'REVIEWS' },
   { label: 'Notifications', href: '/admin/notifications', permission: 'NOTIFICATIONS' },
   { label: 'WhatsApp', href: '/admin/whatsapp', permission: 'NOTIFICATIONS' },
+  { label: 'Email', href: '/admin/email', permission: 'NOTIFICATIONS' },
   { label: 'Users', href: '/admin/users', permission: 'USERS' },
   { label: 'Roles', href: '/admin/roles', permission: 'USERS' },
 ];
@@ -187,7 +188,7 @@ Group in the sidebar if you want:
 - **Stock** — Inventory, Warehouses (`INVENTORY`)
 - **Marketing** — Coupons (`COUPONS`)
 - **Content** — Reviews (`REVIEWS`)
-- **Messaging** — Notifications, WhatsApp (`NOTIFICATIONS`)
+- **Messaging** — Notifications, WhatsApp, Email (`NOTIFICATIONS`)
 - **Access** — Users, Roles (`USERS`)
 - **Insights** — Dashboard (`REPORTS`)
 
@@ -350,7 +351,7 @@ const PERMISSION_LABEL: Record<Permission, string> = {
   COUPONS: 'Coupons',
   REVIEWS: 'Review moderation',
   INVENTORY: 'Inventory & warehouses',
-  NOTIFICATIONS: 'Notifications & WhatsApp',
+  NOTIFICATIONS: 'Notifications, WhatsApp & Email',
 };
 ```
 

@@ -45,7 +45,8 @@ export class InvoiceService {
     order: OrderWithItems,
     company: InvoiceCompany,
   ): void {
-    const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+    const pageWidth =
+      doc.page.width - doc.page.margins.left - doc.page.margins.right;
     let y = doc.page.margins.top;
 
     doc

@@ -10,7 +10,9 @@ import {
 export class ProductSearchToolService {
   constructor(private readonly productRepository: ProductRepository) {}
 
-  async search(input: ProductSearchToolInput): Promise<ProductSearchToolOutput> {
+  async search(
+    input: ProductSearchToolInput,
+  ): Promise<ProductSearchToolOutput> {
     const budget =
       input.budget !== undefined &&
       input.budget !== null &&

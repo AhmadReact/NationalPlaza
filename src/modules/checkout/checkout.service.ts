@@ -116,16 +116,14 @@ export class CheckoutService {
     notes?: string;
     clearCart: () => Promise<unknown>;
   }) {
+    const { built, userId, guestEmail, guestPhone, notes, clearCart } = params;
     const {
-      built,
-      userId,
-      guestEmail,
-      guestPhone,
-      notes,
-      clearCart,
-    } = params;
-    const { summary, shippingAddress, billingAddress, deliveryMethodId, couponId } =
-      built;
+      summary,
+      shippingAddress,
+      billingAddress,
+      deliveryMethodId,
+      couponId,
+    } = built;
 
     try {
       const order = await this.orderRepository.createOrderWithItems({
@@ -310,10 +308,9 @@ export class CheckoutService {
     deliveryMethodId: string;
     couponCode?: string;
   }): Promise<BuiltSummary> {
-    const deliveryMethod =
-      await this.deliveryMethodRepository.requireActive(
-        params.deliveryMethodId,
-      );
+    const deliveryMethod = await this.deliveryMethodRepository.requireActive(
+      params.deliveryMethodId,
+    );
 
     const items: CheckoutLineItemDto[] = params.cart.items.map((item) => {
       const unitPrice =
