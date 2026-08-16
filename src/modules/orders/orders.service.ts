@@ -11,6 +11,7 @@ import {
   CheckoutAddressSnapshotDto,
   CheckoutLineItemDto,
 } from '../checkout/dto/checkout.dto';
+import { LookupGuestOrderDto } from './dto/lookup-guest-order.dto';
 import { OrderResponseDto } from './dto/order-response.dto';
 import { QueryOrdersDto } from './dto/query-orders.dto';
 import {
@@ -59,6 +60,31 @@ export class OrdersService {
 
   async findMyOrder(userId: string, orderId: string) {
     const order = await this.orderRepository.findByIdForUser(orderId, userId);
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+    return ApiResponse.success(
+      this.toOrderResponse(order),
+      'Order fetched successfully',
+    );
+  }
+
+  async findGuestOrder(orderId: string) {
+    const order = await this.orderRepository.findGuestById(orderId);
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+    return ApiResponse.success(
+      this.toOrderResponse(order),
+      'Order fetched successfully',
+    );
+  }
+
+  async lookupGuestOrder(dto: LookupGuestOrderDto) {
+    const order = await this.orderRepository.findGuestByOrderNumberAndEmail(
+      dto.orderNumber,
+      dto.email,
+    );
     if (!order) {
       throw new NotFoundException('Order not found');
     }

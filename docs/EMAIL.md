@@ -152,6 +152,9 @@ View Order button:
 
 `${FRONTEND_URL}/orders/{orderId}`
 
+- Logged-in customer: `GET /api/customer/orders/{orderId}`
+- Guest (no session): `GET /api/guest/orders/{orderId}` (public; guest orders only)
+
 ---
 
 ## 9. Status emails

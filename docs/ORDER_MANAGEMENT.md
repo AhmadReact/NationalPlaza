@@ -6,7 +6,7 @@ Base URL: `{HOST}/api`
 Envelope: `{ success, message, data, errors, meta }`  
 Swagger: `{HOST}/docs` (tag: **Orders**)
 
-Auth: `Authorization: Bearer <access_token>` on all endpoints below.
+Auth: `Authorization: Bearer <access_token>` on staff and customer endpoints. Guest order lookup is public.
 
 ---
 
@@ -14,10 +14,11 @@ Auth: `Authorization: Bearer <access_token>` on all endpoints below.
 
 | Audience | Routes | Roles |
 |----------|--------|--------|
+| Guest (no account) | `/api/guest/orders…` | Public — guest orders only |
 | Logged-in customer | `/api/customer/orders…` | Any authenticated user (own orders only) |
 | Staff / admin | `/api/orders…` | `ADMIN` \| `MANAGER` \| `SALES` + `ORDERS` permission |
 
-**Guests cannot look up orders later.** After guest checkout, show `orderNumber` on the success page and store it client-side if needed. There is no public “track by email” API yet. Guest orders appear only in the **admin** list (`userId` is null; `guestEmail` / `guestPhone` are set).
+Guest checkout orders have `userId` null and `guestEmail` / `guestPhone` set. They appear in the **admin** list and can be opened from the confirmation email via `GET /api/guest/orders/{id}`. They never appear in `GET /api/customer/orders`.
 
 Related: `docs/GUEST_CHECKOUT.md`, `docs/CART_ADD_TO_CART_FLOW.md` (place order).
 
@@ -199,6 +200,49 @@ const blob = await res.blob();
 const url = URL.createObjectURL(blob);
 // trigger <a download> or window.open(url)
 ```
+
+---
+
+## Guest flows
+
+Email **View Order** goes to `/orders/{orderId}` with no session. Use the public guest endpoints. Same order `data` shape as customer detail.
+
+### 1. Order detail (email link)
+
+```http
+GET /api/guest/orders/{id}
+```
+
+No auth. `{id}` is the order UUID. Only guest orders are returned (`userId` is null).
+
+| Result | Meaning |
+|--------|---------|
+| `200` | Render the order page |
+| `404` | Missing, or this is a customer order — send the user to login with return to `/orders/{id}` |
+| `400` | `{id}` is not a UUID |
+
+**UI:** status, items, totals, shipping address, `courier` / `trackingNumber` / `trackingUrl` when present. Hide cancel and invoice (those require a customer JWT).
+
+### 2. Look up by order number + email
+
+```http
+POST /api/guest/orders/lookup
+Content-Type: application/json
+```
+
+```json
+{
+  "orderNumber": "ORD-M5K2N1-A9X2",
+  "email": "guest@example.com"
+}
+```
+
+| Field | Required | Notes |
+|-------|----------|--------|
+| `orderNumber` | yes | From the success page / email |
+| `email` | yes | The email used at guest checkout |
+
+`404` if the pair does not match a guest order (same message whether the number or email is wrong).
 
 ---
 
@@ -386,6 +430,8 @@ sequenceDiagram
 
 | Action | Method | Path | Auth |
 |--------|--------|------|------|
+| Guest order (email) | `GET` | `/api/guest/orders/:id` | Public |
+| Guest lookup | `POST` | `/api/guest/orders/lookup` | Public |
 | My orders | `GET` | `/api/customer/orders` | Customer JWT |
 | My order | `GET` | `/api/customer/orders/:id` | Customer JWT |
 | Cancel mine | `POST` | `/api/customer/orders/:id/cancel` | Customer JWT |

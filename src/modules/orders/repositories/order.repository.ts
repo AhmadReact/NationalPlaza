@@ -51,6 +51,27 @@ export class OrderRepository extends BaseRepository<
     });
   }
 
+  findGuestById(id: string): Promise<OrderWithItems | null> {
+    return this.prisma.order.findFirst({
+      where: { id, userId: null },
+      include: orderInclude,
+    });
+  }
+
+  findGuestByOrderNumberAndEmail(
+    orderNumber: string,
+    email: string,
+  ): Promise<OrderWithItems | null> {
+    return this.prisma.order.findFirst({
+      where: {
+        userId: null,
+        orderNumber: { equals: orderNumber, mode: 'insensitive' },
+        guestEmail: { equals: email, mode: 'insensitive' },
+      },
+      include: orderInclude,
+    });
+  }
+
   findMany(params?: Prisma.OrderFindManyArgs): Promise<Order[]> {
     return this.prisma.order.findMany(params);
   }
