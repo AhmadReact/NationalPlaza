@@ -1,4 +1,5 @@
-# Keep Nest CLI and Prisma available for the build step even when
-# NODE_ENV=production would otherwise omit devDependencies.
+# Prisma 7 requires Node 20.19+, 22.12+, or 24+. Railway's Nixpacks
+# default is older than that, so pin Node 22 LTS for install/build/start.
 [variables]
+NIXPACKS_NODE_VERSION = "22"
 NPM_CONFIG_PRODUCTION = "false"
