@@ -28,8 +28,6 @@ import {
 } from './repositories/whatsapp-notification.repository';
 import { maskPhoneNumber, normalizePhoneNumber } from './utils/phone.util';
 import {
-  formatOrderDate,
-  formatOrderTotal,
   sanitizeErrorMessage,
   sanitizeTemplateParam,
 } from './utils/sanitize.util';
@@ -200,16 +198,7 @@ export class WhatsAppService {
       order,
       eventType: WhatsAppEventType.ORDER_CONFIRMATION,
       templateName,
-      parameters: [
-        order.shippingFullName,
-        order.orderNumber,
-        formatOrderTotal(order.total),
-        formatOrderDate(
-          order.createdAt instanceof Date
-            ? order.createdAt
-            : new Date(order.createdAt),
-        ),
-      ],
+      parameters: [],
       forceRetry,
     });
   }

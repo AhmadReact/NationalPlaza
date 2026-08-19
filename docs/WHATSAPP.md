@@ -58,32 +58,18 @@ Business-initiated order alerts **must** use approved templates. Template **name
 
 ### `order_confirmation` — `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE`
 
-Approved National Electronics template body uses **4** variables. The backend sends:
+This template takes **no variables**. The backend sends it the same way as Meta's sample `hello_world` template: template name + language only, with no `components` / body parameters.
 
-| Var | Value |
-|---|---|
-| `{{1}}` | Customer name |
-| `{{2}}` | Order number |
-| `{{3}}` | Order total (formatted) |
-| `{{4}}` | Order date (`YYYY-MM-DD`) |
-
-Example:
+Example (static body, no `{{1}}` placeholders):
 
 ```
-Hello {{1}},
-
-Your order #{{2}} has been placed and we will confirm your order.
-
-Order total: {{3}}
-
-Order date: {{4}}
-
-Thank you for shopping with National Electronics.
+Hello World
+Welcome and congratulations!! This message demonstrates your ability to send a WhatsApp message notification from the Cloud API, hosted by Meta. Thank you for taking the time to test with us.
 ```
 
 Language must match `WHATSAPP_TEMPLATE_LANGUAGE` (`en` is not `en_US`).
 
-If the currently approved template still says the order **has been confirmed**, create a new template with the body above and point `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` at the new name. Meta does not let you change approved body text in place.
+If an existing approved template still has body variables (`{{1}}`, `{{2}}`, …), create a new no-parameter template in WhatsApp Manager and point `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` at that name. Meta does not let you change approved body text in place.
 
 ### `order_status_update` — `WHATSAPP_ORDER_STATUS_TEMPLATE`
 

@@ -155,7 +155,7 @@ describe('WhatsAppService', () => {
       '923001234567',
       'order_confirmation',
       'en_US',
-      ['Ali Khan', 'ORD-ABC123', '15,000', '2026-08-14'],
+      [],
     );
     expect(repository.markSent).toHaveBeenCalledWith('notif-1', 'wamid.test-1');
   });
