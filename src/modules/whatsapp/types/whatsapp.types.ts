@@ -11,6 +11,22 @@ export type WhatsAppTemplateParameter = {
   text: string;
 };
 
+export type WhatsAppTemplateBodyComponent = {
+  type: 'body';
+  parameters: WhatsAppTemplateParameter[];
+};
+
+export type WhatsAppTemplateButtonComponent = {
+  type: 'button';
+  sub_type: 'url';
+  index: '0';
+  parameters: WhatsAppTemplateParameter[];
+};
+
+export type WhatsAppTemplateComponent =
+  | WhatsAppTemplateBodyComponent
+  | WhatsAppTemplateButtonComponent;
+
 export type WhatsAppTemplateMessageRequest = {
   messaging_product: 'whatsapp';
   recipient_type: 'individual';
@@ -19,10 +35,7 @@ export type WhatsAppTemplateMessageRequest = {
   template: {
     name: string;
     language: { code: string };
-    components?: Array<{
-      type: 'body';
-      parameters: WhatsAppTemplateParameter[];
-    }>;
+    components?: WhatsAppTemplateComponent[];
   };
 };
 

@@ -83,6 +83,14 @@ export default () => ({
   },
   checkout: {
     taxRate: parseFloat(process.env.CHECKOUT_TAX_RATE ?? '0.08'),
+    otpTtlMinutes: parseInt(process.env.CHECKOUT_OTP_TTL_MINUTES ?? '5', 10),
+    otpResendCooldownSeconds: parseInt(
+      process.env.CHECKOUT_OTP_RESEND_COOLDOWN_SECONDS ?? '60',
+      10,
+    ),
+    otpMaxAttempts: parseInt(process.env.CHECKOUT_OTP_MAX_ATTEMPTS ?? '5', 10),
+    otpMaxPerHour: parseInt(process.env.CHECKOUT_OTP_MAX_PER_HOUR ?? '8', 10),
+    otpPepper: process.env.CHECKOUT_OTP_PEPPER,
   },
   invoice: {
     companyName: process.env.INVOICE_COMPANY_NAME ?? 'Electronics Store',
@@ -125,6 +133,7 @@ export default () => ({
       shipment: process.env.WHATSAPP_SHIPMENT_TEMPLATE ?? '',
       delivered: process.env.WHATSAPP_DELIVERED_TEMPLATE ?? '',
       cancelled: process.env.WHATSAPP_CANCELLED_TEMPLATE ?? '',
+      checkoutOtp: process.env.WHATSAPP_CHECKOUT_OTP_TEMPLATE ?? '',
     },
   },
   openai: {

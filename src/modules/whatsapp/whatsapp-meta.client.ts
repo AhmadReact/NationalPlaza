@@ -8,6 +8,7 @@ import {
   WhatsAppMessageRequest,
   WhatsAppSendResult,
   WhatsAppTemplateMessageRequest,
+  WhatsAppTemplateParameter,
   WhatsAppTextMessageRequest,
 } from './types/whatsapp.types';
 
@@ -54,6 +55,43 @@ export class WhatsAppMetaClient {
     }
 
     return request;
+  }
+
+  /**
+   * Authentication (OTP) templates require the code in both the body and the
+   * copy-code button. Meta stores the button as type OTP on create, but the
+   * send payload uses sub_type "url".
+   */
+  buildAuthenticationOtpMessage(
+    to: string,
+    templateName: string,
+    languageCode: string,
+    otp: string,
+  ): WhatsAppTemplateMessageRequest {
+    const otpParameter: WhatsAppTemplateParameter = { type: 'text', text: otp };
+
+    return {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to,
+      type: 'template',
+      template: {
+        name: templateName,
+        language: { code: languageCode },
+        components: [
+          {
+            type: 'body',
+            parameters: [otpParameter],
+          },
+          {
+            type: 'button',
+            sub_type: 'url',
+            index: '0',
+            parameters: [otpParameter],
+          },
+        ],
+      },
+    };
   }
 
   async sendMessage(

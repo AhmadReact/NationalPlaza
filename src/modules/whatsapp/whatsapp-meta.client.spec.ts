@@ -69,6 +69,38 @@ describe('WhatsAppMetaClient', () => {
     });
   });
 
+  it('builds a Cloud API authentication OTP template request', () => {
+    expect(
+      client.buildAuthenticationOtpMessage(
+        '923001234567',
+        'checkout_otp',
+        'en_US',
+        '482913',
+      ),
+    ).toEqual({
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: '923001234567',
+      type: 'template',
+      template: {
+        name: 'checkout_otp',
+        language: { code: 'en_US' },
+        components: [
+          {
+            type: 'body',
+            parameters: [{ type: 'text', text: '482913' }],
+          },
+          {
+            type: 'button',
+            sub_type: 'url',
+            index: '0',
+            parameters: [{ type: 'text', text: '482913' }],
+          },
+        ],
+      },
+    });
+  });
+
   it('posts to the Meta messages endpoint and returns the message id', async () => {
     fetchMock.mockResolvedValue({
       ok: true,

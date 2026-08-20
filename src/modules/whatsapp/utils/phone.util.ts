@@ -61,6 +61,11 @@ export function maskPhoneNumber(phone: string): string {
   return `${phone.slice(0, 3)}***${phone.slice(-4)}`;
 }
 
+/** Display form for checkout UI, e.g. +923***4567 */
+export function formatMaskedWhatsAppPhone(phone: string): string {
+  return `+${maskPhoneNumber(phone)}`;
+}
+
 /**
  * Common stored forms for a normalized WhatsApp recipient (digits, no +).
  * Used to match existing User.phone values without creating duplicates.

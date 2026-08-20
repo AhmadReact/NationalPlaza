@@ -2,7 +2,10 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../auth/decorators/public.decorator';
 import { CheckoutService } from './checkout.service';
-import { GuestCheckoutRequestDto } from './dto/checkout.dto';
+import {
+  GuestCheckoutRequestDto,
+  GuestPlaceOrderRequestDto,
+} from './dto/checkout.dto';
 
 @ApiTags('Guest Checkout')
 @Public()
@@ -20,12 +23,22 @@ export class GuestCheckoutController {
     return this.checkoutService.previewGuest(dto);
   }
 
+  @Post('otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Validate guest checkout and send a 6-digit WhatsApp Authentication OTP. Required before placing an order.',
+  })
+  requestOtp(@Body() dto: GuestCheckoutRequestDto) {
+    return this.checkoutService.requestGuestOtp(dto);
+  }
+
   @Post()
   @ApiOperation({
     summary:
-      'Place guest order from guest cart (no sign-up — email + shipping details required)',
+      'Verify the WhatsApp OTP and place a guest order from the guest cart',
   })
-  placeOrder(@Body() dto: GuestCheckoutRequestDto) {
+  placeOrder(@Body() dto: GuestPlaceOrderRequestDto) {
     return this.checkoutService.placeGuestOrder(dto);
   }
 }

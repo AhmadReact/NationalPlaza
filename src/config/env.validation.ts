@@ -176,6 +176,22 @@ class EnvironmentVariables {
   @IsOptional()
   CHECKOUT_TAX_RATE?: number;
 
+  @IsOptional()
+  CHECKOUT_OTP_TTL_MINUTES?: number;
+
+  @IsOptional()
+  CHECKOUT_OTP_RESEND_COOLDOWN_SECONDS?: number;
+
+  @IsOptional()
+  CHECKOUT_OTP_MAX_ATTEMPTS?: number;
+
+  @IsOptional()
+  CHECKOUT_OTP_MAX_PER_HOUR?: number;
+
+  @IsString()
+  @IsOptional()
+  CHECKOUT_OTP_PEPPER?: string;
+
   @IsString()
   @IsOptional()
   INVOICE_COMPANY_NAME?: string;
@@ -277,6 +293,10 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   WHATSAPP_TEST_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_CHECKOUT_OTP_TEMPLATE?: string;
 
   @IsString()
   @IsOptional()

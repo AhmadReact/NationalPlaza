@@ -493,9 +493,17 @@ Formula: `total = taxableAmount + taxAmount`. Shipping is added later when staff
 
 ---
 
-### Step 5 — Place order
+### Step 5 — Send WhatsApp OTP, then place order
 
 Same body as preview:
+
+```http
+POST /api/customer/checkout/otp
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Show a modal with `OTP sent to WhatsApp ${data.phoneMasked}`. Then place the order with the same body plus `otp`:
 
 ```http
 POST /api/customer/checkout
@@ -507,9 +515,12 @@ Content-Type: application/json
   "billingSameAsShipping": true,
   "deliveryMethodId": "<uuid>",
   "couponCode": "SAVE10",
-  "notes": "Leave at the door"
+  "notes": "Leave at the door",
+  "otp": "123456"
 }
 ```
+
+Wrong code → `400` `"Invalid OTP"`. The order is created only after OTP verification.
 
 #### What the backend does
 
@@ -594,7 +605,12 @@ sequenceDiagram
   API-->>FE: totals
   User->>FE: Confirm pay / place order
 
-  FE->>API: POST /customer/checkout
+  FE->>API: POST /customer/checkout/otp
+  API-->>FE: phoneMasked + expiry
+  FE->>User: OTP modal
+  User->>FE: Enter 6-digit OTP
+
+  FE->>API: POST /customer/checkout  (same body + otp)
   API-->>FE: order (PENDING) + cart cleared
   FE->>User: Success page (orderNumber, total)
   opt Invoice
@@ -629,7 +645,7 @@ sequenceDiagram
 5. **Login/register** — always send `guestToken` when present, then delete it locally  
 6. **Checkout page** — load addresses + delivery (+ optional coupon validate)  
 7. **Preview** — `POST /api/customer/checkout/preview` whenever selections change  
-8. **Place order** — `POST /api/customer/checkout`; show `orderNumber`; clear cart badge  
+8. **Place order** — `POST /api/customer/checkout/otp`, show OTP modal, then `POST /api/customer/checkout` with `otp`; show `orderNumber`; clear cart badge  
 9. **Invoice** — optional `GET /api/customer/orders/:id/invoice`  
 10. **Stock / coupon errors** — show `message` from error envelope  
 
@@ -650,6 +666,7 @@ sequenceDiagram
 | Delivery methods | `GET /api/delivery-methods` | same (public) |
 | Validate coupon | `POST /api/coupons/validate` | same (public) |
 | Checkout preview | — | `POST /api/customer/checkout/preview` |
+| Send checkout OTP | — | `POST /api/customer/checkout/otp` |
 | Place order | — | `POST /api/customer/checkout` |
 | Order detail | — | `GET /api/customer/orders/:id` |
 | Invoice PDF | — | `GET /api/customer/orders/:id/invoice` |

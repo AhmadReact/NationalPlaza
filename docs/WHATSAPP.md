@@ -26,6 +26,7 @@ Add these to the **backend** `.env` only. Do not put them in Next.js or any brow
 | `WHATSAPP_SHIPMENT_TEMPLATE` | yes (for SHIPPED) | — | Template name |
 | `WHATSAPP_DELIVERED_TEMPLATE` | yes (for DELIVERED) | — | Template name |
 | `WHATSAPP_CANCELLED_TEMPLATE` | yes (for CANCELLED) | — | Template name |
+| `WHATSAPP_CHECKOUT_OTP_TEMPLATE` | yes (for checkout OTP) | — | Authentication template name |
 
 If the token or phone number ID is missing, order creation still succeeds and WhatsApp is skipped with a server warning.
 
@@ -146,6 +147,39 @@ Hello {{1}},
 
 Your order #{{2}} has been {{3}}.
 ```
+
+### `checkout_otp` — `WHATSAPP_CHECKOUT_OTP_TEMPLATE`
+
+Used **before** an order is created. Category must be **AUTHENTICATION** with a **copy code** button. Do not use a utility/marketing template for OTPs.
+
+Create in WhatsApp Manager (or Graph API) with:
+
+- Body: preset authentication text (`{{1}}` is your verification code)
+- Optional: “For your security, do not share this code.”
+- Optional footer: code expires in 5 minutes
+- Button: OTP / copy code
+
+The backend sends the 6-digit code twice: body `{{1}}` and the copy-code button.
+
+```
+POST /{phone-number-id}/messages
+{
+  "messaging_product": "whatsapp",
+  "recipient_type": "individual",
+  "to": "923001234567",
+  "type": "template",
+  "template": {
+    "name": "checkout_otp",
+    "language": { "code": "en_US" },
+    "components": [
+      { "type": "body", "parameters": [{ "type": "text", "text": "482913" }] },
+      { "type": "button", "sub_type": "url", "index": "0", "parameters": [{ "type": "text", "text": "482913" }] }
+    ]
+  }
+}
+```
+
+Language must match `WHATSAPP_TEMPLATE_LANGUAGE`. Point `WHATSAPP_CHECKOUT_OTP_TEMPLATE` at the **exact** approved template name.
 
 Submit each template in WhatsApp Manager and wait until status is **Approved**.
 

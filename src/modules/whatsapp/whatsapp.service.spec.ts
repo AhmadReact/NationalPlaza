@@ -50,6 +50,7 @@ describe('WhatsAppService', () => {
     'whatsapp.templates.shipment': 'order_shipped',
     'whatsapp.templates.delivered': 'order_delivered',
     'whatsapp.templates.cancelled': 'order_cancelled',
+    'whatsapp.templates.checkoutOtp': 'checkout_otp',
     'whatsapp.testTemplate': 'hello_world',
   };
 
@@ -112,6 +113,30 @@ describe('WhatsAppService', () => {
             ],
           },
         })),
+      buildAuthenticationOtpMessage: jest
+        .fn()
+        .mockImplementation((to, name, language, otp) => ({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to,
+          type: 'template',
+          template: {
+            name,
+            language: { code: language },
+            components: [
+              {
+                type: 'body',
+                parameters: [{ type: 'text', text: otp }],
+              },
+              {
+                type: 'button',
+                sub_type: 'url',
+                index: '0',
+                parameters: [{ type: 'text', text: otp }],
+              },
+            ],
+          },
+        })),
       sendMessage: jest.fn().mockResolvedValue({
         success: true,
         messageId: 'wamid.test-1',
@@ -158,6 +183,20 @@ describe('WhatsAppService', () => {
       [],
     );
     expect(repository.markSent).toHaveBeenCalledWith('notif-1', 'wamid.test-1');
+  });
+
+  it('sends a checkout authentication OTP without logging the code', async () => {
+    await service.sendAuthenticationOtp('03001234567', '482913');
+
+    expect(metaClient.buildAuthenticationOtpMessage).toHaveBeenCalledWith(
+      '923001234567',
+      'checkout_otp',
+      'en_US',
+      '482913',
+    );
+    expect(metaClient.sendMessage).toHaveBeenCalled();
+    expect(logs.join('\n')).toContain('Checkout OTP accepted');
+    expect(logs.join('\n')).not.toContain('482913');
   });
 
   it('sends shipped, delivered, and cancelled templates for matching statuses', async () => {

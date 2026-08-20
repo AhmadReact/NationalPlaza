@@ -25,6 +25,8 @@ import {
   CheckoutRequestDto,
   GuestCheckoutRequestDto,
   OrderSummaryDto,
+  PlaceOrderRequestDto,
+  GuestPlaceOrderRequestDto,
 } from './dto/checkout.dto';
 import { OrderResponseDto } from '../orders/dto/order-response.dto';
 import {
@@ -40,6 +42,8 @@ import {
   isShippingPending,
   SHIPPING_PENDING_MESSAGE,
 } from '../orders/shipping';
+import { CheckoutOtpService } from './checkout-otp.service';
+import { normalizePhoneNumber } from '../whatsapp/utils/phone.util';
 
 type AddressFields = {
   fullName: string;
@@ -73,6 +77,7 @@ export class CheckoutService {
     private readonly orderRepository: OrderRepository,
     private readonly configService: ConfigService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly checkoutOtpService: CheckoutOtpService,
   ) {}
 
   async preview(userId: string, dto: CheckoutRequestDto) {
@@ -83,8 +88,20 @@ export class CheckoutService {
     );
   }
 
-  async placeOrder(userId: string, dto: CheckoutRequestDto) {
+  async requestOtp(userId: string, dto: CheckoutRequestDto) {
     const built = await this.buildCustomerSummary(userId, dto);
+    const phone = await this.resolveCustomerWhatsAppPhone(userId, built);
+    const result = await this.checkoutOtpService.request({ userId }, phone);
+    return ApiResponse.success(
+      result,
+      `OTP sent to WhatsApp ${result.phoneMasked}`,
+    );
+  }
+
+  async placeOrder(userId: string, dto: PlaceOrderRequestDto) {
+    const built = await this.buildCustomerSummary(userId, dto);
+    const phone = await this.resolveCustomerWhatsAppPhone(userId, built);
+    await this.checkoutOtpService.consume({ userId }, dto.otp, phone);
     return this.persistOrder({
       built,
       userId,
@@ -101,8 +118,27 @@ export class CheckoutService {
     );
   }
 
-  async placeGuestOrder(dto: GuestCheckoutRequestDto) {
+  async requestGuestOtp(dto: GuestCheckoutRequestDto) {
     const built = await this.buildGuestSummary(dto);
+    const phone = this.resolveGuestWhatsAppPhone(dto, built);
+    const result = await this.checkoutOtpService.request(
+      { guestToken: dto.guestToken },
+      phone,
+    );
+    return ApiResponse.success(
+      result,
+      `OTP sent to WhatsApp ${result.phoneMasked}`,
+    );
+  }
+
+  async placeGuestOrder(dto: GuestPlaceOrderRequestDto) {
+    const built = await this.buildGuestSummary(dto);
+    const phone = this.resolveGuestWhatsAppPhone(dto, built);
+    await this.checkoutOtpService.consume(
+      { guestToken: dto.guestToken },
+      dto.otp,
+      phone,
+    );
     return this.persistOrder({
       built,
       notes: dto.notes,
@@ -391,6 +427,61 @@ export class CheckoutService {
       return 0;
     }
     return rate;
+  }
+
+  private async resolveCustomerWhatsAppPhone(
+    userId: string,
+    built: BuiltSummary,
+  ): Promise<string> {
+    const candidates = [
+      built.shippingAddress.phone,
+      built.billingAddress.phone,
+    ];
+    const fromAddress = this.firstValidWhatsAppPhone(candidates);
+    if (fromAddress) {
+      return fromAddress;
+    }
+
+    const userPhone = await this.checkoutOtpService.findUserPhone(userId);
+    const fromProfile = this.firstValidWhatsAppPhone([userPhone]);
+    if (fromProfile) {
+      return fromProfile;
+    }
+
+    throw new BadRequestException(
+      'A valid WhatsApp phone number is required. Add a phone number to your shipping address.',
+    );
+  }
+
+  private resolveGuestWhatsAppPhone(
+    dto: GuestCheckoutRequestDto,
+    built: BuiltSummary,
+  ): string {
+    const phone = this.firstValidWhatsAppPhone([
+      dto.phone,
+      dto.shippingAddress.phone,
+      built.shippingAddress.phone,
+      built.guestPhone,
+    ]);
+    if (phone) {
+      return phone;
+    }
+
+    throw new BadRequestException(
+      'A valid WhatsApp phone number is required to verify your order',
+    );
+  }
+
+  private firstValidWhatsAppPhone(
+    candidates: Array<string | null | undefined>,
+  ): string | null {
+    for (const candidate of candidates) {
+      const normalized = normalizePhoneNumber(candidate);
+      if (normalized) {
+        return normalized;
+      }
+    }
+    return null;
   }
 
   private async requireAddress(

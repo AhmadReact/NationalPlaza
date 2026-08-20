@@ -4,9 +4,12 @@ import { CouponsModule } from '../coupons/coupons.module';
 import { CustomerModule } from '../customer/customer.module';
 import { DeliveryModule } from '../delivery/delivery.module';
 import { OrdersModule } from '../orders/orders.module';
+import { WhatsAppModule } from '../whatsapp/whatsapp.module';
+import { CheckoutOtpService } from './checkout-otp.service';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
 import { GuestCheckoutController } from './guest-checkout.controller';
+import { CheckoutOtpRepository } from './repositories/checkout-otp.repository';
 
 @Module({
   imports: [
@@ -15,9 +18,10 @@ import { GuestCheckoutController } from './guest-checkout.controller';
     DeliveryModule,
     CouponsModule,
     OrdersModule,
+    WhatsAppModule,
   ],
   controllers: [CheckoutController, GuestCheckoutController],
-  providers: [CheckoutService],
+  providers: [CheckoutService, CheckoutOtpService, CheckoutOtpRepository],
   exports: [CheckoutService],
 })
 export class CheckoutModule {}

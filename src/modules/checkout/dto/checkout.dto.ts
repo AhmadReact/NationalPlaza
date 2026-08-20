@@ -54,6 +54,16 @@ export class CheckoutRequestDto {
   notes?: string;
 }
 
+export class PlaceOrderRequestDto extends CheckoutRequestDto {
+  @ApiProperty({
+    example: '123456',
+    description: '6-digit WhatsApp OTP sent after POST /customer/checkout/otp',
+  })
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'OTP must be a 6-digit code' })
+  otp!: string;
+}
+
 /** Inline address for guest checkout (no saved address account required). */
 export class CheckoutAddressInputDto {
   @ApiProperty({ example: 'Jane Doe' })
@@ -184,6 +194,33 @@ export class GuestCheckoutRequestDto {
   @IsString()
   @MaxLength(1000)
   notes?: string;
+}
+
+export class GuestPlaceOrderRequestDto extends GuestCheckoutRequestDto {
+  @ApiProperty({
+    example: '123456',
+    description: '6-digit WhatsApp OTP sent after POST /checkout/guest/otp',
+  })
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'OTP must be a 6-digit code' })
+  otp!: string;
+}
+
+export class CheckoutOtpResponseDto {
+  @ApiProperty({
+    example: '+923***4567',
+    description: 'Masked WhatsApp number the OTP was sent to',
+  })
+  phoneMasked!: string;
+
+  @ApiProperty({ example: 300, description: 'Seconds until the OTP expires' })
+  expiresInSeconds!: number;
+
+  @ApiProperty({
+    example: 60,
+    description: 'Seconds before another OTP can be requested',
+  })
+  resendAvailableInSeconds!: number;
 }
 
 export class CheckoutAddressSnapshotDto {

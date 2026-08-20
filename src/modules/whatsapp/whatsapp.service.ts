@@ -189,6 +189,50 @@ export class WhatsAppService {
     return this.metaClient.sendMessage(payload);
   }
 
+  async sendAuthenticationOtp(phoneNumber: string, otp: string): Promise<void> {
+    const to = normalizePhoneNumber(phoneNumber);
+    if (!to) {
+      throw new BadRequestException(
+        'A valid WhatsApp phone number is required to verify your order',
+      );
+    }
+
+    if (!this.isConfigured()) {
+      throw new BadRequestException('WhatsApp Cloud API is not configured');
+    }
+
+    const templateName = this.getTemplateName('checkoutOtp');
+    if (!templateName) {
+      throw new BadRequestException(
+        'WhatsApp checkout OTP template is not configured',
+      );
+    }
+
+    const language =
+      this.configService.get<string>('whatsapp.templateLanguage') ?? 'en_US';
+    const payload = this.metaClient.buildAuthenticationOtpMessage(
+      to,
+      templateName,
+      language,
+      otp,
+    );
+    const result = await this.metaClient.sendMessage(payload);
+
+    if (!result.success) {
+      this.logger.warn(
+        `Checkout OTP template failed to ${maskPhoneNumber(to)}: ${result.error}`,
+      );
+      throw new BadRequestException(
+        result.error ||
+          'WhatsApp OTP could not be sent. Please try again in a moment.',
+      );
+    }
+
+    this.logger.log(
+      `Checkout OTP accepted for ${maskPhoneNumber(to)} messageId=${result.messageId ?? 'unknown'}`,
+    );
+  }
+
   async sendOrderConfirmation(
     order: OrderNotificationPayload,
     forceRetry = false,
@@ -666,7 +710,8 @@ export class WhatsAppService {
       | 'orderStatus'
       | 'shipment'
       | 'delivered'
-      | 'cancelled',
+      | 'cancelled'
+      | 'checkoutOtp',
   ): string {
     return (
       this.configService.get<string>(`whatsapp.templates.${key}`)?.trim() ?? ''

@@ -56,7 +56,12 @@ sequenceDiagram
   API-->>FE: totals
   User->>FE: Place order
 
-  FE->>API: POST /checkout/guest
+  FE->>API: POST /checkout/guest/otp
+  API-->>FE: phoneMasked + expiry
+  FE->>User: OTP modal ("OTP sent to WhatsApp +92…")
+  User->>FE: Enter 6-digit OTP
+
+  FE->>API: POST /checkout/guest  (same body + otp)
   API-->>FE: order (PENDING)
   FE->>FE: remove guestToken
   FE->>User: Success page (orderNumber)
@@ -175,14 +180,49 @@ Same totals shape as logged-in checkout, plus:
 
 ---
 
-### 4. Place order
+### 4. Send WhatsApp OTP
 
-Same body as preview:
+Same body as preview. A valid WhatsApp number is required (`phone` or `shippingAddress.phone`).
+
+```http
+POST /api/checkout/guest/otp
+Content-Type: application/json
+```
+
+Success `data`:
+
+```ts
+{
+  phoneMasked: "+923***4567";
+  expiresInSeconds: 300;
+  resendAvailableInSeconds: 60;
+}
+```
+
+Show a modal: `OTP sent to WhatsApp ${data.phoneMasked}`. Call this endpoint again to resend (60s cooldown, max 8/hour).
+
+### 5. Place order
+
+Same body as preview, plus the 6-digit `otp`:
 
 ```http
 POST /api/checkout/guest
 Content-Type: application/json
 ```
+
+```json
+{
+  "guestToken": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  "email": "guest@example.com",
+  "phone": "+923001234567",
+  "otp": "123456",
+  "shippingAddress": { },
+  "billingSameAsShipping": true,
+  "deliveryMethodId": "bbbbbbbb-cccc-dddd-eeee-ffffffffffff"
+}
+```
+
+Wrong code → `400` `"Invalid OTP"`. Expired → request a new OTP. Do not create the order until OTP succeeds.
 
 #### Success `data`
 
@@ -218,7 +258,8 @@ Content-Type: application/json
 |--|-------|---------------------|
 | Cart | `/api/cart/guest/…` | `/api/customer/cart` |
 | Preview | `POST /api/checkout/guest/preview` | `POST /api/customer/checkout/preview` |
-| Place | `POST /api/checkout/guest` | `POST /api/customer/checkout` |
+| Send OTP | `POST /api/checkout/guest/otp` | `POST /api/customer/checkout/otp` |
+| Place | `POST /api/checkout/guest` `{ …, otp }` | `POST /api/customer/checkout` `{ …, otp }` |
 | Address | **Inline** in body | Saved `shippingAddressId` |
 | Auth | Public (no JWT) | Bearer JWT |
 | Contact | `email` (+ optional `phone`) | From user account |
@@ -246,6 +287,10 @@ Do **not** force signup before checkout.
 | `404` | `Delivery method not found` | Reload delivery list |
 | `400`/`404` | Coupon errors | Clear coupon, show message |
 | `400` | `billingAddress is required when…` | Show billing form |
+| `400` | `A valid WhatsApp phone number is required…` | Collect phone |
+| `400` | `Invalid OTP` | Stay on OTP modal, show error |
+| `400` | `OTP expired. Please request a new code` | Resend OTP |
+| `429` | Wait / too many OTP requests | Disable resend until cooldown |
 
 ---
 
@@ -254,6 +299,7 @@ Do **not** force signup before checkout.
 | Action | Method | Path | Auth |
 |--------|--------|------|------|
 | Preview guest order | `POST` | `/api/checkout/guest/preview` | Public |
+| Send checkout OTP | `POST` | `/api/checkout/guest/otp` | Public |
 | Place guest order | `POST` | `/api/checkout/guest` | Public |
 | View guest order | `GET` | `/api/guest/orders/:id` | Public |
 | Look up guest order | `POST` | `/api/guest/orders/lookup` | Public |

@@ -3,7 +3,10 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { CheckoutService } from './checkout.service';
-import { CheckoutRequestDto } from './dto/checkout.dto';
+import {
+  CheckoutRequestDto,
+  PlaceOrderRequestDto,
+} from './dto/checkout.dto';
 
 @ApiTags('Checkout')
 @ApiBearerAuth()
@@ -24,13 +27,27 @@ export class CheckoutController {
     return this.checkoutService.preview(user.id, dto);
   }
 
+  @Post('otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Validate checkout and send a 6-digit WhatsApp Authentication OTP. Required before placing an order.',
+  })
+  requestOtp(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CheckoutRequestDto,
+  ) {
+    return this.checkoutService.requestOtp(user.id, dto);
+  }
+
   @Post()
   @ApiOperation({
-    summary: 'Place order from cart with full checkout details',
+    summary:
+      'Verify the WhatsApp OTP and place the order from the customer cart',
   })
   placeOrder(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CheckoutRequestDto,
+    @Body() dto: PlaceOrderRequestDto,
   ) {
     return this.checkoutService.placeOrder(user.id, dto);
   }

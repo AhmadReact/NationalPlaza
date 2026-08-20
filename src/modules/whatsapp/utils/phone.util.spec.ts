@@ -1,4 +1,5 @@
 import {
+  formatMaskedWhatsAppPhone,
   isValidWhatsAppRecipient,
   maskPhoneNumber,
   normalizePhoneNumber,
@@ -70,5 +71,11 @@ describe('isValidWhatsAppRecipient', () => {
 describe('maskPhoneNumber', () => {
   it('masks the middle digits', () => {
     expect(maskPhoneNumber('923001234567')).toBe('923***4567');
+  });
+});
+
+describe('formatMaskedWhatsAppPhone', () => {
+  it('prefixes the masked number with plus', () => {
+    expect(formatMaskedWhatsAppPhone('923001234567')).toBe('+923***4567');
   });
 });
