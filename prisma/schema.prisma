@@ -38,6 +38,20 @@ enum ProductStatus {
   INACTIVE
 }
 
+enum BannerPlacement {
+  HOME_HERO
+  HOME_PROMO
+  CATEGORY
+  PRODUCT
+}
+
+enum BannerLinkType {
+  PRODUCT
+  CATEGORY
+  URL
+  NONE
+}
+
 enum CouponType {
   PERCENT
   FIXED
@@ -204,6 +218,7 @@ model Category {
   children   Category[] @relation("CategoryHierarchy")
   products   Product[]
   attributes CategoryAttribute[]
+  banners    Banner[]
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -267,6 +282,7 @@ model Product {
   reviews             ProductReview[]
   stockMovements      StockMovement[]
   warehouseStocks     WarehouseStock[]
+  banners             Banner[]
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -302,6 +318,42 @@ model ProductImage {
   @@index([productId, sortOrder])
   @@index([productId, isThumbnail])
   @@map("product_images")
+}
+
+model Banner {
+  id        String          @id @default(uuid()) @db.Uuid
+  title     String
+  subtitle  String?
+  alt       String?
+  placement BannerPlacement
+  linkType  BannerLinkType  @default(NONE) @map("link_type")
+
+  imageUrl        String? @map("image_url")
+  imagePath       String? @map("image_path")
+  mobileImageUrl  String? @map("mobile_image_url")
+  mobileImagePath String? @map("mobile_image_path")
+
+  productId String?  @map("product_id") @db.Uuid
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  categoryId String?   @map("category_id") @db.Uuid
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  url String?
+
+  isActive  Boolean   @default(true) @map("is_active")
+  sortOrder Int       @default(0) @map("sort_order")
+  startsAt  DateTime? @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([placement, isActive, sortOrder])
+  @@index([categoryId])
+  @@index([productId])
+  @@index([startsAt, endsAt])
+  @@map("banners")
 }
 
 model ProductSpecification {

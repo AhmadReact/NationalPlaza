@@ -5,6 +5,7 @@ import { CommonModule } from './common/common.module';
 import { configuration, validateEnv } from './config';
 import { AuthModule } from './modules/auth/auth.module';
 import { AiModule } from './modules/ai/ai.module';
+import { BannersModule } from './modules/banners/banners.module';
 import { BrandsModule } from './modules/brands/brands.module';
 import { CartModule } from './modules/cart/cart.module';
 import { CategoriesModule } from './modules/categories/categories.module';
@@ -43,6 +44,7 @@ import { PrismaModule } from './prisma/prisma.module';
     CategoriesModule,
     BrandsModule,
     ProductsModule,
+    BannersModule,
     WarehousesModule,
     InventoryModule,
     CustomerModule,
