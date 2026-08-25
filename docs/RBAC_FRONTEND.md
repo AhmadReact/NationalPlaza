@@ -141,7 +141,7 @@ This is the mapping that matches the backend. One permission can unlock several 
 | Permission        | Admin modules to show |
 |-------------------|------------------------|
 | `REPORTS`         | Dashboard / analytics |
-| `PRODUCTS`        | Products, Categories, Brands |
+| `PRODUCTS`        | Products, Categories, Brands, Banners, Homepage |
 | `ORDERS`          | Orders (admin list/status/invoice), Delivery methods |
 | `INVENTORY`       | Inventory, Warehouses |
 | `COUPONS`         | Coupons |
@@ -163,6 +163,8 @@ const ADMIN_NAV: NavItem[] = [
   { label: 'Products', href: '/admin/products', permission: 'PRODUCTS' },
   { label: 'Categories', href: '/admin/categories', permission: 'PRODUCTS' },
   { label: 'Brands', href: '/admin/brands', permission: 'PRODUCTS' },
+  { label: 'Banners', href: '/admin/banners', permission: 'PRODUCTS' },
+  { label: 'Homepage', href: '/admin/home', permission: 'PRODUCTS' },
   { label: 'Orders', href: '/admin/orders', permission: 'ORDERS' },
   { label: 'Delivery', href: '/admin/delivery-methods', permission: 'ORDERS' },
   { label: 'Inventory', href: '/admin/inventory', permission: 'INVENTORY' },
@@ -183,7 +185,7 @@ function visibleNav(user: AuthUser) {
 
 Group in the sidebar if you want:
 
-- **Catalog** — Products, Categories, Brands (`PRODUCTS`)
+- **Catalog** — Products, Categories, Brands, Banners, Homepage (`PRODUCTS`)
 - **Fulfillment** — Orders, Delivery (`ORDERS`)
 - **Stock** — Inventory, Warehouses (`INVENTORY`)
 - **Marketing** — Coupons (`COUPONS`)

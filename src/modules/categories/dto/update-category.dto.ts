@@ -1,4 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
@@ -66,7 +67,25 @@ export class UpdateCategoryDto {
 
   @ApiPropertyOptional({ minimum: 0 })
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(0)
   sortOrder?: number;
+
+  @ApiPropertyOptional({
+    description: 'When true, this category appears in the storefront Shop by Category grid',
+  })
+  @IsOptional()
+  @IsBoolean()
+  showOnHome?: boolean;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    description: 'Sort order within the Shop by Category grid (lower first)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  homeSortOrder?: number;
 }

@@ -171,14 +171,16 @@ export class CategoryRepository extends BaseRepository<
     search?: string;
     parentId?: string | null;
     isActive?: boolean;
+    showOnHome?: boolean;
   }): Promise<{ items: CategoryWithRelations[]; total: number }> {
-    const { page, limit, search, parentId, isActive } = params;
+    const { page, limit, search, parentId, isActive, showOnHome } = params;
 
     const where: Prisma.CategoryWhereInput = {
       ...notDeleted,
       ...(parentId === null ? { parentId: null } : {}),
       ...(typeof parentId === 'string' ? { parentId } : {}),
       ...(typeof isActive === 'boolean' ? { isActive } : {}),
+      ...(typeof showOnHome === 'boolean' ? { showOnHome } : {}),
       ...(search
         ? {
             OR: [
@@ -196,7 +198,14 @@ export class CategoryRepository extends BaseRepository<
         include: categoryInclude,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        orderBy:
+          showOnHome === true
+            ? [
+                { homeSortOrder: 'asc' },
+                { sortOrder: 'asc' },
+                { name: 'asc' },
+              ]
+            : [{ sortOrder: 'asc' }, { name: 'asc' }],
       }),
       this.prisma.category.count({ where }),
     ]);

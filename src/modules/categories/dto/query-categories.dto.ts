@@ -57,4 +57,16 @@ export class QueryCategoriesDto {
   })
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Filter categories flagged for the storefront homepage grid',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
+    return value as boolean;
+  })
+  @IsBoolean()
+  showOnHome?: boolean;
 }

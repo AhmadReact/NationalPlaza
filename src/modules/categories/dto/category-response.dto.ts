@@ -43,6 +43,12 @@ export class CategoryResponseDto {
   sortOrder!: number;
 
   @ApiProperty()
+  showOnHome!: boolean;
+
+  @ApiProperty()
+  homeSortOrder!: number;
+
+  @ApiProperty()
   createdAt!: Date;
 
   @ApiProperty()
@@ -70,6 +76,12 @@ export class CategoryTreeNodeDto {
 
   @ApiProperty()
   sortOrder!: number;
+
+  @ApiProperty()
+  showOnHome!: boolean;
+
+  @ApiProperty()
+  homeSortOrder!: number;
 
   @ApiProperty({ type: [CategoryTreeNodeDto] })
   children!: CategoryTreeNodeDto[];

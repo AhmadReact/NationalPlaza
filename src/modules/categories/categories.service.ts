@@ -46,6 +46,8 @@ export class CategoriesService {
       image: dto.image?.trim() || null,
       isActive: dto.isActive ?? true,
       sortOrder: dto.sortOrder ?? 0,
+      showOnHome: dto.showOnHome ?? false,
+      homeSortOrder: dto.homeSortOrder ?? 0,
       ...(dto.parentId ? { parent: { connect: { id: dto.parentId } } } : {}),
     });
 
@@ -65,6 +67,7 @@ export class CategoriesService {
       search: query.search?.trim(),
       parentId: query.parentId,
       isActive: query.isActive,
+      showOnHome: query.showOnHome,
     });
 
     return ApiResponse.paginated(
@@ -130,6 +133,14 @@ export class CategoriesService {
 
     if (dto.sortOrder !== undefined) {
       data.sortOrder = dto.sortOrder;
+    }
+
+    if (dto.showOnHome !== undefined) {
+      data.showOnHome = dto.showOnHome;
+    }
+
+    if (dto.homeSortOrder !== undefined) {
+      data.homeSortOrder = dto.homeSortOrder;
     }
 
     if (dto.parentId !== undefined) {
@@ -266,6 +277,8 @@ export class CategoriesService {
         image: category.image,
         isActive: category.isActive,
         sortOrder: category.sortOrder,
+        showOnHome: category.showOnHome,
+        homeSortOrder: category.homeSortOrder,
         children: [],
       });
     }
@@ -308,6 +321,8 @@ export class CategoriesService {
       })),
       isActive: category.isActive,
       sortOrder: category.sortOrder,
+      showOnHome: category.showOnHome,
+      homeSortOrder: category.homeSortOrder,
       createdAt: category.createdAt,
       updatedAt: category.updatedAt,
     };

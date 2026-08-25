@@ -52,6 +52,11 @@ enum BannerLinkType {
   NONE
 }
 
+enum HomeSectionType {
+  CATEGORY_PRODUCTS
+  FEATURED_PRODUCTS
+}
+
 enum CouponType {
   PERCENT
   FIXED
@@ -210,15 +215,18 @@ model Category {
   slug        String  @unique
   description String?
   image       String?
-  isActive    Boolean @default(true) @map("is_active")
-  sortOrder   Int     @default(0) @map("sort_order")
+  isActive      Boolean @default(true) @map("is_active")
+  sortOrder     Int     @default(0) @map("sort_order")
+  showOnHome    Boolean @default(false) @map("show_on_home")
+  homeSortOrder Int     @default(0) @map("home_sort_order")
 
   parentId String? @map("parent_id") @db.Uuid
   parent   Category? @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
-  children   Category[] @relation("CategoryHierarchy")
-  products   Product[]
-  attributes CategoryAttribute[]
-  banners    Banner[]
+  children     Category[] @relation("CategoryHierarchy")
+  products     Product[]
+  attributes   CategoryAttribute[]
+  banners      Banner[]
+  homeSections HomeSection[]
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -228,6 +236,7 @@ model Category {
   @@index([parentId])
   @@index([isActive])
   @@index([sortOrder])
+  @@index([showOnHome, isActive, homeSortOrder])
   @@index([deletedAt])
   @@map("categories")
 }
@@ -354,6 +363,24 @@ model Banner {
   @@index([productId])
   @@index([startsAt, endsAt])
   @@map("banners")
+}
+
+model HomeSection {
+  id           String          @id @default(uuid()) @db.Uuid
+  title        String?
+  type         HomeSectionType
+  categoryId   String?         @map("category_id") @db.Uuid
+  category     Category?       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  productLimit Int             @default(4) @map("product_limit")
+  isActive     Boolean         @default(true) @map("is_active")
+  sortOrder    Int             @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@index([categoryId])
+  @@map("home_sections")
 }
 
 model ProductSpecification {
