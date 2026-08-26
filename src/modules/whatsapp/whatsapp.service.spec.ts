@@ -20,6 +20,7 @@ function makeOrder(
     orderNumber: 'ORD-ABC123',
     status: OrderStatus.PENDING,
     total: '15000',
+    shippingAmount: '0',
     createdAt: new Date('2026-08-14T10:00:00.000Z'),
     userId: '22222222-2222-2222-2222-222222222222',
     guestPhone: null,
@@ -45,11 +46,12 @@ describe('WhatsAppService', () => {
     'whatsapp.phoneNumberId': '1234567890',
     'whatsapp.businessAccountId': 'waba-1',
     'whatsapp.templateLanguage': 'en_US',
-    'whatsapp.templates.orderConfirmation': 'order_confirmation',
-    'whatsapp.templates.orderStatus': 'order_status_update',
+    'whatsapp.templates.orderPlaced': 'order_placed',
+    'whatsapp.templates.orderConfirmed': 'order_confirmed',
     'whatsapp.templates.shipment': 'order_shipped',
     'whatsapp.templates.delivered': 'order_delivered',
     'whatsapp.templates.cancelled': 'order_cancelled',
+    'whatsapp.templates.returned': 'order_returned',
     'whatsapp.templates.checkoutOtp': 'checkout_otp',
     'whatsapp.testTemplate': 'hello_world',
   };
@@ -173,14 +175,15 @@ describe('WhatsAppService', () => {
       expect.objectContaining({
         eventType: WhatsAppEventType.ORDER_CONFIRMATION,
         phoneNumber: '923001234567',
-        templateName: 'order_confirmation',
+        templateName: 'order_placed',
       }),
     );
     expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
       '923001234567',
-      'order_confirmation',
+      'order_placed',
       'en_US',
-      [],
+      ['Ali Khan', 'ORD-ABC123'],
+      '11111111-1111-1111-1111-111111111111',
     );
     expect(repository.markSent).toHaveBeenCalledWith('notif-1', 'wamid.test-1');
   });
@@ -220,6 +223,7 @@ describe('WhatsAppService', () => {
         'Leopards',
         '123456789 | https://track.example.com/123456789',
       ],
+      '11111111-1111-1111-1111-111111111111',
     );
 
     await service.sendOrderStatusUpdate(
@@ -232,6 +236,7 @@ describe('WhatsAppService', () => {
       'order_delivered',
       'en_US',
       ['Ali Khan', 'ORD-ABC123'],
+      '11111111-1111-1111-1111-111111111111',
     );
 
     await service.sendOrderStatusUpdate(
@@ -243,7 +248,40 @@ describe('WhatsAppService', () => {
       '923001234567',
       'order_cancelled',
       'en_US',
-      ['Ali Khan', 'ORD-ABC123', 'CANCELLED'],
+      ['Ali Khan', 'ORD-ABC123'],
+      '11111111-1111-1111-1111-111111111111',
+    );
+  });
+
+  it('sends confirmed and returned templates with customer-facing copy vars', async () => {
+    await service.sendOrderStatusUpdate(
+      makeOrder({
+        status: OrderStatus.CONFIRMED,
+        shippingAmount: '250',
+        total: '15250',
+      }),
+      OrderStatus.PENDING,
+      OrderStatus.CONFIRMED,
+    );
+    expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
+      '923001234567',
+      'order_confirmed',
+      'en_US',
+      ['Ali Khan', 'ORD-ABC123', '250', '15,250'],
+      '11111111-1111-1111-1111-111111111111',
+    );
+
+    await service.sendOrderStatusUpdate(
+      makeOrder({ status: OrderStatus.RETURNED }),
+      OrderStatus.DELIVERED,
+      OrderStatus.RETURNED,
+    );
+    expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
+      '923001234567',
+      'order_returned',
+      'en_US',
+      ['Ali Khan', 'ORD-ABC123'],
+      '11111111-1111-1111-1111-111111111111',
     );
   });
 
@@ -315,7 +353,7 @@ describe('WhatsAppService', () => {
           customerId: makeOrder().userId,
           phoneNumber: '923001234567',
           eventType: WhatsAppEventType.ORDER_CONFIRMATION,
-          templateName: 'order_confirmation',
+          templateName: 'order_placed',
           status: WhatsAppNotificationStatus.FAILED,
           messageId: null,
           errorMessage: 'Template not found',

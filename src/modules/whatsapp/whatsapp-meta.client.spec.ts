@@ -69,6 +69,47 @@ describe('WhatsAppMetaClient', () => {
     });
   });
 
+  it('adds a View Order URL button when a dynamic suffix is provided', () => {
+    expect(
+      client.buildTemplateMessage(
+        '923001234567',
+        'order_placed',
+        'en_US',
+        ['Ali', 'ORD-1'],
+        '11111111-1111-1111-1111-111111111111',
+      ),
+    ).toEqual({
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: '923001234567',
+      type: 'template',
+      template: {
+        name: 'order_placed',
+        language: { code: 'en_US' },
+        components: [
+          {
+            type: 'body',
+            parameters: [
+              { type: 'text', text: 'Ali' },
+              { type: 'text', text: 'ORD-1' },
+            ],
+          },
+          {
+            type: 'button',
+            sub_type: 'url',
+            index: '0',
+            parameters: [
+              {
+                type: 'text',
+                text: '11111111-1111-1111-1111-111111111111',
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
   it('builds a Cloud API authentication OTP template request', () => {
     expect(
       client.buildAuthenticationOtpMessage(

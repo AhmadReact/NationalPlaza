@@ -21,11 +21,12 @@ Add these to the **backend** `.env` only. Do not put them in Next.js or any brow
 | `WHATSAPP_TEMPLATE_LANGUAGE` | no | `en_US` | Must match the approved template language |
 | `WHATSAPP_REQUEST_TIMEOUT_MS` | no | `10000` | HTTP timeout |
 | `WHATSAPP_MAX_RETRIES` | no | `3` | In-request retries for 429/5xx/timeouts |
-| `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` | yes (for confirmations) | — | Template name |
-| `WHATSAPP_ORDER_STATUS_TEMPLATE` | yes (for CONFIRMED/RETURNED) | — | Template name |
+| `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` | yes (for placed / PENDING) | — | Template name |
+| `WHATSAPP_ORDER_CONFIRMED_TEMPLATE` | yes (for CONFIRMED) | — | Template name |
 | `WHATSAPP_SHIPMENT_TEMPLATE` | yes (for SHIPPED) | — | Template name |
 | `WHATSAPP_DELIVERED_TEMPLATE` | yes (for DELIVERED) | — | Template name |
 | `WHATSAPP_CANCELLED_TEMPLATE` | yes (for CANCELLED) | — | Template name |
+| `WHATSAPP_RETURNED_TEMPLATE` | yes (for RETURNED) | — | Template name |
 | `WHATSAPP_CHECKOUT_OTP_TEMPLATE` | yes (for checkout OTP) | — | Authentication template name |
 
 If the token or phone number ID is missing, order creation still succeeds and WhatsApp is skipped with a server warning.
@@ -55,42 +56,75 @@ This backend talks to Meta directly. It does **not** use Twilio or any other Wha
 
 ## 3. Message templates to create in Meta
 
-Business-initiated order alerts **must** use approved templates. Template **names** must match the env vars **exactly** (they do not have to be the examples below). WhatsApp Manager often **truncates** names in the table. Open the template and copy the full name (for example the UI may show `jaspers_market_order` while the real name is `jaspers_market_order_confirmation_v1`). Language must match `WHATSAPP_TEMPLATE_LANGUAGE` (`en` is not `en_US`).
+Business-initiated order alerts **must** use approved **UTILITY** templates. Template **names** must match the env vars **exactly**. WhatsApp Manager often **truncates** names in the table — open the template and copy the full name. Language must match `WHATSAPP_TEMPLATE_LANGUAGE` (`en` is not `en_US`).
 
-### `order_confirmation` — `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE`
+Create **new** templates if an approved one still has the old wording or a different number of variables. Meta does not let you change approved body text in place.
 
-This template takes **no variables**. The backend sends it the same way as Meta's sample `hello_world` template: template name + language only, with no `components` / body parameters.
+Category: **Utility**. Add a **View Order** URL button on every order template (see below).
 
-Example (static body, no `{{1}}` placeholders):
+Meta body-variable rules (this is why submit fails if ignored):
 
-```
-Hello World
-Welcome and congratulations!! This message demonstrates your ability to send a WhatsApp message notification from the Cloud API, hosted by Meta. Thank you for taking the time to test with us.
-```
+- Do **not** start the body with `{{1}}`. Put text first, e.g. `Hello {{1}},`
+- Do **not** end the body with a variable. Put a full stop and a closing line after the last `{{n}}`.
+- Do **not** put two variables next to each other (`{{1}}{{2}}`).
 
-Language must match `WHATSAPP_TEMPLATE_LANGUAGE` (`en` is not `en_US`).
+| Order step | Env var | Suggested name | Variables |
+|---|---|---|---|
+| Customer places order (`PENDING`) | `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` | `order_placed` | 2 |
+| Staff confirms + shipping (`CONFIRMED`) | `WHATSAPP_ORDER_CONFIRMED_TEMPLATE` | `order_confirmed` | 4 |
+| Shipped | `WHATSAPP_SHIPMENT_TEMPLATE` | `order_shipped` | 4 |
+| Delivered | `WHATSAPP_DELIVERED_TEMPLATE` | `order_delivered` | 2 |
+| Cancelled | `WHATSAPP_CANCELLED_TEMPLATE` | `order_cancelled` | 2 |
+| Returned | `WHATSAPP_RETURNED_TEMPLATE` | `order_returned` | 2 |
 
-If an existing approved template still has body variables (`{{1}}`, `{{2}}`, …), create a new no-parameter template in WhatsApp Manager and point `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` at that name. Meta does not let you change approved body text in place.
+Every order template (except checkout OTP) must also include a **Visit website** button:
 
-### `order_status_update` — `WHATSAPP_ORDER_STATUS_TEMPLATE`
+- Button text: `View Order`
+- URL type: **Dynamic**
+- URL: `{FRONTEND_URL}/orders/{{1}}`  
+  Example: `https://nationaleshop.com/orders/{{1}}`
 
-Used for **CONFIRMED** and **RETURNED**.
+The backend sends the order UUID as the button variable. That is separate from body `{{1}}` (customer name). Meta requires **https** for this URL. Guest and logged-in customers both open `/orders/{id}` (same as the email View Order link).
+
+If you already submitted templates without this button, create new versions with the button and update the env names.
+
+### `order_placed` — `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE`
+
+Sent on checkout (`order.created`). Status is still **PENDING**.
 
 | Var | Value |
 |---|---|
 | `{{1}}` | Customer name |
 | `{{2}}` | Order number |
-| `{{3}}` | New status |
-| `{{4}}` | Previous status |
-
-Example:
 
 ```
 Hello {{1}},
 
-Your order #{{2}} status is now {{3}}.
+Your order #{{2}} has been placed and we will confirm your order.
 
-Previous status: {{4}}
+A representative will call you with the shipping charges.
+```
+
+### `order_confirmed` — `WHATSAPP_ORDER_CONFIRMED_TEMPLATE`
+
+Sent when staff `PATCH` status to `CONFIRMED` with `shippingAmount`.
+
+| Var | Value |
+|---|---|
+| `{{1}}` | Customer name |
+| `{{2}}` | Order number |
+| `{{3}}` | Shipping amount (formatted, e.g. `250`) |
+| `{{4}}` | Order total including shipping (formatted, e.g. `15,250`) |
+
+```
+Hello {{1}},
+
+Your order #{{2}} has been confirmed.
+
+Shipping charges: {{3}}
+Order total: {{4}}.
+
+Thank you for shopping with National Electronics.
 ```
 
 ### `order_shipped` — `WHATSAPP_SHIPMENT_TEMPLATE`
@@ -110,10 +144,12 @@ Hello {{1}},
 Your order #{{2}} has been shipped.
 
 Courier: {{3}}
-Tracking number: {{4}}
+Tracking number: {{4}}.
+
+Thank you for shopping with National Electronics.
 ```
 
-Do not create a fifth empty URL variable. If you want a tappable URL button, add a **URL button** in Meta (base URL + dynamic suffix) separately; this API currently sends body variables only.
+Do not add tracking as a fifth **body** variable. The **View Order** URL button is separate (see above). If you also want a courier tracking link, add a second URL button in Meta; this API currently fills only the first URL button with the storefront order id.
 
 ### `order_delivered` — `WHATSAPP_DELIVERED_TEMPLATE`
 
@@ -138,14 +174,24 @@ Thank you for shopping with National Electronics.
 |---|---|
 | `{{1}}` | Customer name |
 | `{{2}}` | Order number |
-| `{{3}}` | Cancellation status (`CANCELLED`) |
-
-Example:
 
 ```
 Hello {{1}},
 
-Your order #{{2}} has been {{3}}.
+Your order #{{2}} has been cancelled.
+```
+
+### `order_returned` — `WHATSAPP_RETURNED_TEMPLATE`
+
+| Var | Value |
+|---|---|
+| `{{1}}` | Customer name |
+| `{{2}}` | Order number |
+
+```
+Hello {{1}},
+
+Your return for order #{{2}} has been recorded.
 ```
 
 ### `checkout_otp` — `WHATSAPP_CHECKOUT_OTP_TEMPLATE`
@@ -304,12 +350,12 @@ Existing statuses: `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, 
 
 | Transition | Template |
 |---|---|
-| Order created (`PENDING`) | confirmation (“placed, we will confirm”) |
-| → `CONFIRMED` | status update |
-| → `SHIPPED` | shipment |
-| → `DELIVERED` | delivered |
-| → `CANCELLED` | cancelled |
-| → `RETURNED` | status update |
+| Order created (`PENDING`) | `order_placed` |
+| → `CONFIRMED` | `order_confirmed` (includes shipping + total) |
+| → `SHIPPED` | `order_shipped` |
+| → `DELIVERED` | `order_delivered` |
+| → `CANCELLED` | `order_cancelled` |
+| → `RETURNED` | `order_returned` |
 
 Admin `PATCH /api/orders/:id/status` may also send:
 

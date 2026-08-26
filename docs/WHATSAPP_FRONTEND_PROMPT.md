@@ -162,7 +162,8 @@ Do not wait for Meta. Do not show Meta message IDs to customers.
 
 ### Other status changes
 
-- `CONFIRMED` / `RETURNED` → backend sends status-update template
+- `CONFIRMED` → backend sends `order_confirmed` (shipping + total)
+- `RETURNED` → backend sends `order_returned`
 - `DELIVERED` → delivered template
 - `CANCELLED` → cancelled template (not if already `CANCELLED`)
 

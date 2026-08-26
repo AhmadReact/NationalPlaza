@@ -276,7 +276,7 @@ class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
-  WHATSAPP_ORDER_STATUS_TEMPLATE?: string;
+  WHATSAPP_ORDER_CONFIRMED_TEMPLATE?: string;
 
   @IsString()
   @IsOptional()
@@ -289,6 +289,10 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   WHATSAPP_CANCELLED_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
+  WHATSAPP_RETURNED_TEMPLATE?: string;
 
   @IsString()
   @IsOptional()

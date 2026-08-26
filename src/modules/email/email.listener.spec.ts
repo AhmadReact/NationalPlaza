@@ -18,6 +18,7 @@ describe('EmailOrderListener', () => {
     orderNumber: 'NE-10025',
     status: OrderStatus.PENDING,
     total: '150300',
+    shippingAmount: '0',
     createdAt: new Date('2026-08-14T10:00:00.000Z'),
     userId: '22222222-2222-2222-2222-222222222222',
     guestPhone: null,

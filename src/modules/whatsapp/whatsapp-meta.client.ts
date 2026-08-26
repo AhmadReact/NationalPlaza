@@ -7,6 +7,7 @@ import {
   WhatsAppApiSuccess,
   WhatsAppMessageRequest,
   WhatsAppSendResult,
+  WhatsAppTemplateComponent,
   WhatsAppTemplateMessageRequest,
   WhatsAppTemplateParameter,
   WhatsAppTextMessageRequest,
@@ -33,6 +34,7 @@ export class WhatsAppMetaClient {
     templateName: string,
     languageCode: string,
     parameters: string[],
+    urlButtonSuffix?: string,
   ): WhatsAppTemplateMessageRequest {
     const request: WhatsAppTemplateMessageRequest = {
       messaging_product: 'whatsapp',
@@ -45,13 +47,27 @@ export class WhatsAppMetaClient {
       },
     };
 
+    const components: WhatsAppTemplateComponent[] = [];
+
     if (parameters.length > 0) {
-      request.template.components = [
-        {
-          type: 'body',
-          parameters: parameters.map((text) => ({ type: 'text', text })),
-        },
-      ];
+      components.push({
+        type: 'body',
+        parameters: parameters.map((text) => ({ type: 'text', text })),
+      });
+    }
+
+    const buttonSuffix = urlButtonSuffix?.trim();
+    if (buttonSuffix) {
+      components.push({
+        type: 'button',
+        sub_type: 'url',
+        index: '0',
+        parameters: [{ type: 'text', text: buttonSuffix }],
+      });
+    }
+
+    if (components.length > 0) {
+      request.template.components = components;
     }
 
     return request;

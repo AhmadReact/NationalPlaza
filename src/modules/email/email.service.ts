@@ -336,6 +336,7 @@ export class EmailService {
       orderNumber: order.orderNumber,
       status: order.status,
       total: order.total,
+      shippingAmount: order.shippingAmount,
       createdAt: order.createdAt,
       userId: order.userId,
       guestPhone: order.shippingAddress.phone,

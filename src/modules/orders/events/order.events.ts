@@ -8,6 +8,7 @@ export type OrderNotificationPayload = {
   orderNumber: string;
   status: OrderStatus;
   total: string | number;
+  shippingAmount: string | number;
   createdAt: Date;
   userId: string | null;
   guestPhone: string | null;
@@ -37,6 +38,7 @@ export function toOrderNotificationPayload(order: {
   orderNumber: string;
   status: OrderStatus;
   total: { toString(): string } | string | number;
+  shippingAmount: { toString(): string } | string | number;
   createdAt: Date;
   userId: string | null;
   guestPhone: string | null;
@@ -56,6 +58,10 @@ export function toOrderNotificationPayload(order: {
       typeof order.total === 'object' && order.total !== null
         ? order.total.toString()
         : order.total,
+    shippingAmount:
+      typeof order.shippingAmount === 'object' && order.shippingAmount !== null
+        ? order.shippingAmount.toString()
+        : order.shippingAmount,
     createdAt: order.createdAt,
     userId: order.userId,
     guestPhone: order.guestPhone,

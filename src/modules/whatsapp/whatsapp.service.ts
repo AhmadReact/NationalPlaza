@@ -30,6 +30,7 @@ import { maskPhoneNumber, normalizePhoneNumber } from './utils/phone.util';
 import {
   sanitizeErrorMessage,
   sanitizeTemplateParam,
+  formatOrderTotal,
 } from './utils/sanitize.util';
 import { WhatsAppMetaClient } from './whatsapp-meta.client';
 
@@ -237,19 +238,19 @@ export class WhatsAppService {
     order: OrderNotificationPayload,
     forceRetry = false,
   ): Promise<void> {
-    const templateName = this.getTemplateName('orderConfirmation');
+    const templateName = this.getTemplateName('orderPlaced');
     await this.dispatchTemplate({
       order,
       eventType: WhatsAppEventType.ORDER_CONFIRMATION,
       templateName,
-      parameters: [],
+      parameters: [order.shippingFullName, order.orderNumber],
       forceRetry,
     });
   }
 
   async sendOrderStatusUpdate(
     order: OrderNotificationPayload,
-    oldStatus: OrderStatus,
+    _oldStatus: OrderStatus,
     newStatus: OrderStatus,
   ): Promise<void> {
     const eventType = this.eventTypeForStatus(newStatus);
@@ -257,6 +258,9 @@ export class WhatsAppService {
       return;
     }
 
+    if (eventType === WhatsAppEventType.ORDER_CONFIRMED) {
+      return this.sendOrderConfirmed(order);
+    }
     if (eventType === WhatsAppEventType.ORDER_SHIPPED) {
       return this.sendOrderShipped(order);
     }
@@ -266,8 +270,28 @@ export class WhatsAppService {
     if (eventType === WhatsAppEventType.ORDER_CANCELLED) {
       return this.sendOrderCancelled(order);
     }
+    if (eventType === WhatsAppEventType.ORDER_RETURNED) {
+      return this.sendOrderReturned(order);
+    }
+  }
 
-    await this.dispatchStatusTemplate(order, eventType, oldStatus, newStatus);
+  async sendOrderConfirmed(
+    order: OrderNotificationPayload,
+    forceRetry = false,
+  ): Promise<void> {
+    const templateName = this.getTemplateName('orderConfirmed');
+    await this.dispatchTemplate({
+      order,
+      eventType: WhatsAppEventType.ORDER_CONFIRMED,
+      templateName,
+      parameters: [
+        order.shippingFullName,
+        order.orderNumber,
+        formatOrderTotal(order.shippingAmount),
+        formatOrderTotal(order.total),
+      ],
+      forceRetry,
+    });
   }
 
   async sendOrderShipped(
@@ -319,11 +343,21 @@ export class WhatsAppService {
       order,
       eventType: WhatsAppEventType.ORDER_CANCELLED,
       templateName,
-      parameters: [
-        order.shippingFullName,
-        order.orderNumber,
-        OrderStatus.CANCELLED,
-      ],
+      parameters: [order.shippingFullName, order.orderNumber],
+      forceRetry,
+    });
+  }
+
+  async sendOrderReturned(
+    order: OrderNotificationPayload,
+    forceRetry = false,
+  ): Promise<void> {
+    const templateName = this.getTemplateName('returned');
+    await this.dispatchTemplate({
+      order,
+      eventType: WhatsAppEventType.ORDER_RETURNED,
+      templateName,
+      parameters: [order.shippingFullName, order.orderNumber],
       forceRetry,
     });
   }
@@ -424,48 +458,14 @@ export class WhatsAppService {
         await this.sendOrderCancelled(order, true);
         return;
       case WhatsAppEventType.ORDER_CONFIRMED:
-        await this.dispatchStatusTemplate(
-          order,
-          existing.eventType,
-          OrderStatus.PENDING,
-          OrderStatus.CONFIRMED,
-          true,
-        );
+        await this.sendOrderConfirmed(order, true);
         return;
       case WhatsAppEventType.ORDER_RETURNED:
-        await this.dispatchStatusTemplate(
-          order,
-          existing.eventType,
-          order.status,
-          OrderStatus.RETURNED,
-          true,
-        );
+        await this.sendOrderReturned(order, true);
         return;
       default:
         return;
     }
-  }
-
-  private async dispatchStatusTemplate(
-    order: OrderNotificationPayload,
-    eventType: WhatsAppEventType,
-    oldStatus: OrderStatus,
-    newStatus: OrderStatus,
-    forceRetry = false,
-  ): Promise<void> {
-    const templateName = this.getTemplateName('orderStatus');
-    await this.dispatchTemplate({
-      order,
-      eventType,
-      templateName,
-      parameters: [
-        order.shippingFullName,
-        order.orderNumber,
-        newStatus,
-        oldStatus,
-      ],
-      forceRetry,
-    });
   }
 
   private async dispatchTemplate(params: {
@@ -524,6 +524,7 @@ export class WhatsAppService {
         templateName,
         language,
         parameters.map((value) => sanitizeTemplateParam(value)),
+        sanitizeTemplateParam(order.id),
       );
       const result = await this.metaClient.sendMessage(payload);
 
@@ -706,11 +707,12 @@ export class WhatsAppService {
 
   private getTemplateName(
     key:
-      | 'orderConfirmation'
-      | 'orderStatus'
+      | 'orderPlaced'
+      | 'orderConfirmed'
       | 'shipment'
       | 'delivered'
       | 'cancelled'
+      | 'returned'
       | 'checkoutOtp',
   ): string {
     return (
