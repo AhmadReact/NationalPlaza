@@ -108,12 +108,19 @@ export class CheckoutAddressInputDto {
   @MaxLength(100)
   state?: string;
 
-  @ApiProperty({ example: '10001' })
+  @ApiPropertyOptional({ example: '10001' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MinLength(2)
   @MaxLength(20)
-  postalCode!: string;
+  @Transform(({ value }) => {
+    if (typeof value !== 'string') {
+      return value;
+    }
+    const trimmed = value.trim();
+    return trimmed === '' ? undefined : trimmed;
+  })
+  postalCode?: string;
 
   @ApiPropertyOptional({ example: 'US', default: 'US' })
   @IsOptional()

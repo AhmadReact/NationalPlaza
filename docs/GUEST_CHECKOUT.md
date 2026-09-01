@@ -151,7 +151,7 @@ Content-Type: application/json
 | `fullName` | yes | 2–120 |
 | `line1` | yes | 2–200 |
 | `city` | yes | 2–100 |
-| `postalCode` | yes | 2–20 |
+| `postalCode` | no | 2–20 when sent; omit or `""` stores empty |
 | `phone` | no | max 30 |
 | `line2` | no | max 200 |
 | `state` | no | max 100 |

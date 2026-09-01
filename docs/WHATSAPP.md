@@ -81,12 +81,22 @@ Every order template (except checkout OTP) must also include a **Visit website**
 
 - Button text: `View Order`
 - URL type: **Dynamic**
-- URL: `{FRONTEND_URL}/orders/{{1}}`  
-  Example: `https://nationaleshop.com/orders/{{1}}`
+- Website URL (type this only): `https://nationaleshop.com/orders/`
+- Leave Meta’s own `{{1}}` suffix in place — **do not type `{{1}}` yourself**
 
-The backend sends the order UUID as the button variable. That is separate from body `{{1}}` (customer name). Meta requires **https** for this URL. Guest and logged-in customers both open `/orders/{id}` (same as the email View Order link).
+WhatsApp Manager already appends `{{1}}` when the URL is Dynamic. If you also type `{{1}}`, the live link becomes:
 
-If you already submitted templates without this button, create new versions with the button and update the env names.
+`https://nationaleshop.com/orders/{{1}}<order-uuid>`
+
+That is not a valid UUID, so the site shows **Validation failed (uuid is expected)**.
+
+After a correct template, a click must open:
+
+`https://nationaleshop.com/orders/<order-uuid>`
+
+The backend sends only the order UUID as the button suffix. That button `{{1}}` is separate from body `{{1}}` (customer name). Meta requires **https**. Guest and logged-in customers both open `/orders/{id}` (same as the email View Order link).
+
+You cannot edit an approved URL. Create new templates with the path-only URL, then point the env names at the new templates.
 
 ### `order_placed` — `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE`
 

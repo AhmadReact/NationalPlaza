@@ -519,7 +519,7 @@ export class CheckoutService {
       line2: input.line2?.trim() || null,
       city: input.city.trim(),
       state: input.state?.trim() || null,
-      postalCode: input.postalCode.trim(),
+      postalCode: input.postalCode?.trim() || '',
       country: (input.country ?? 'US').trim().toUpperCase(),
     };
   }
