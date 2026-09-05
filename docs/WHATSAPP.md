@@ -60,7 +60,7 @@ Business-initiated order alerts **must** use approved **UTILITY** templates. Tem
 
 Create **new** templates if an approved one still has the old wording or a different number of variables. Meta does not let you change approved body text in place.
 
-Category: **Utility**. Add a **View Order** URL button on every order template (see below).
+Category: **Utility**. Add a **View Order** URL button on every order template except **delivered** (see below).
 
 Meta body-variable rules (this is why submit fails if ignored):
 
@@ -77,7 +77,7 @@ Meta body-variable rules (this is why submit fails if ignored):
 | Cancelled | `WHATSAPP_CANCELLED_TEMPLATE` | `order_cancelled` | 2 |
 | Returned | `WHATSAPP_RETURNED_TEMPLATE` | `order_returned` | 2 |
 
-Every order template (except checkout OTP) must also include a **Visit website** button:
+Every order template except **delivered** and checkout OTP must also include a **Visit website** button:
 
 - Button text: `View Order`
 - URL type: **Dynamic**
@@ -162,6 +162,10 @@ Thank you for shopping with National Electronics.
 Do not add tracking as a fifth **body** variable. The **View Order** URL button is separate (see above). If you also want a courier tracking link, add a second URL button in Meta; this API currently fills only the first URL button with the storefront order id.
 
 ### `order_delivered` — `WHATSAPP_DELIVERED_TEMPLATE`
+
+Body only. Do **not** add a Visit website / View Order button.
+
+Meta does not let you remove a button from an approved template. Create a **new** delivered template with no buttons, wait for approval, then point `WHATSAPP_DELIVERED_TEMPLATE` at that name. The backend does not send a URL-button parameter for this event.
 
 | Var | Value |
 |---|---|

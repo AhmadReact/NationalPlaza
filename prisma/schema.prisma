@@ -994,6 +994,8 @@ model Notification {
   @@map("notifications")
 }
 
+/// FCM/APNs/web push tokens. RLS enabled with no client policies — Data API
+/// (anon/authenticated) cannot read this table. NestJS/Prisma still has full access.
 model PushDevice {
   id         String       @id @default(uuid()) @db.Uuid
   userId     String       @map("user_id") @db.Uuid

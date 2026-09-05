@@ -331,6 +331,7 @@ export class WhatsAppService {
       templateName,
       parameters: [order.shippingFullName, order.orderNumber],
       forceRetry,
+      includeUrlButton: false,
     });
   }
 
@@ -475,6 +476,7 @@ export class WhatsAppService {
     parameters: Array<string | number>;
     existing?: WhatsAppNotification;
     forceRetry?: boolean;
+    includeUrlButton?: boolean;
   }): Promise<void> {
     const { order, eventType, parameters, forceRetry } = params;
     let { templateName } = params;
@@ -524,7 +526,9 @@ export class WhatsAppService {
         templateName,
         language,
         parameters.map((value) => sanitizeTemplateParam(value)),
-        sanitizeTemplateParam(order.id),
+        params.includeUrlButton === false
+          ? undefined
+          : sanitizeTemplateParam(order.id),
       );
       const result = await this.metaClient.sendMessage(payload);
 
