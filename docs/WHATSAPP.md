@@ -74,7 +74,7 @@ Meta body-variable rules (this is why submit fails if ignored):
 | Staff confirms + shipping (`CONFIRMED`) | `WHATSAPP_ORDER_CONFIRMED_TEMPLATE` | `order_confirmed` | 4 |
 | Shipped | `WHATSAPP_SHIPMENT_TEMPLATE` | `order_shipped` | 4 |
 | Delivered | `WHATSAPP_DELIVERED_TEMPLATE` | `order_delivered` | 2 |
-| Cancelled | `WHATSAPP_CANCELLED_TEMPLATE` | `order_cancelled` | 2 |
+| Cancelled | `WHATSAPP_CANCELLED_TEMPLATE` | `order_cancelled_v2` | 2 |
 | Returned | `WHATSAPP_RETURNED_TEMPLATE` | `order_returned` | 2 |
 
 Every order template except **delivered** and checkout OTP must also include a **Visit website** button:
@@ -182,7 +182,7 @@ Your order #{{2}} has been delivered successfully.
 Thank you for shopping with National Electronics.
 ```
 
-### `order_cancelled` — `WHATSAPP_CANCELLED_TEMPLATE`
+### `order_cancelled_v2` — `WHATSAPP_CANCELLED_TEMPLATE`
 
 | Var | Value |
 |---|---|
@@ -368,7 +368,7 @@ Existing statuses: `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, 
 | → `CONFIRMED` | `order_confirmed` (includes shipping + total) |
 | → `SHIPPED` | `order_shipped` |
 | → `DELIVERED` | `order_delivered` |
-| → `CANCELLED` | `order_cancelled` |
+| → `CANCELLED` | `order_cancelled_v2` |
 | → `RETURNED` | `order_returned` |
 
 Admin `PATCH /api/orders/:id/status` may also send:

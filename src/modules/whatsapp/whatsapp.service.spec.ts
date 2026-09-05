@@ -50,7 +50,7 @@ describe('WhatsAppService', () => {
     'whatsapp.templates.orderConfirmed': 'order_confirmed',
     'whatsapp.templates.shipment': 'order_shipped',
     'whatsapp.templates.delivered': 'order_delivered',
-    'whatsapp.templates.cancelled': 'order_cancelled',
+    'whatsapp.templates.cancelled': 'order_cancelled_v2',
     'whatsapp.templates.returned': 'order_returned',
     'whatsapp.templates.checkoutOtp': 'checkout_otp',
     'whatsapp.testTemplate': 'hello_world',
@@ -246,7 +246,7 @@ describe('WhatsAppService', () => {
     );
     expect(metaClient.buildTemplateMessage).toHaveBeenCalledWith(
       '923001234567',
-      'order_cancelled',
+      'order_cancelled_v2',
       'en_US',
       ['Ali Khan', 'ORD-ABC123'],
       '11111111-1111-1111-1111-111111111111',
