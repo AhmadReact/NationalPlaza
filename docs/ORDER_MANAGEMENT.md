@@ -35,7 +35,7 @@ PENDING → CONFIRMED → SHIPPED → DELIVERED
 
 | Status | Meaning | Terminal? |
 |--------|---------|-----------|
-| `PENDING` | Placed; staff will call to confirm and quote shipping | no |
+| `PENDING` | Placed. A TO Z still needs a staff shipping quote; LCS already has a live tariff | no |
 | `CONFIRMED` | Staff confirmed; shipping amount stored | no |
 | `SHIPPED` | In transit | no |
 | `DELIVERED` | Completed | no (can still → `RETURNED`) |
@@ -58,7 +58,7 @@ Same status → same status is allowed (no-op).
 
 **Customer cancel:** only when status is `PENDING` or `CONFIRMED`.
 
-**Shipping:** checkout stores `shippingAmount: 0`. Staff must send `shippingAmount` when confirming (`PENDING` → `CONFIRMED`). The backend then recalculates `total`.
+**Shipping:** A TO Z Cargo checkouts store `shippingAmount: 0` (`shippingPending: true`). Staff must send `shippingAmount` when confirming those orders. LCS checkouts already store the live tariff; staff can confirm without sending `shippingAmount`. Sending a new amount still overwrites and recalculates `total`.
 
 ---
 
@@ -86,8 +86,8 @@ Same object for list items and detail:
   discountAmount: number;
   deliveryMethodName: string;
   shippingAmount: number;
-  shippingPending: boolean;      // true while PENDING
-  shippingMessage: string | null; // "Our representative will tell you the shipping charges." when pending
+  shippingPending: boolean;      // true while PENDING and shippingAmount is 0 (A TO Z)
+  shippingMessage: string | null; // pending copy when shippingPending; otherwise null
   taxRate: number;
   taxAmount: number;
   total: number;
@@ -325,7 +325,7 @@ When marking `SHIPPED`, you may also set tracking fields (optional):
 | Field | Required | Notes |
 |-------|----------|--------|
 | `status` | yes | Enum; case-insensitive input accepted |
-| `shippingAmount` | **yes when confirming** | `>= 0`, 2 decimal places. Recalculates `total`. Required for `PENDING` → `CONFIRMED` |
+| `shippingAmount` | **yes when confirming A TO Z** (`shippingAmount` is still 0). Optional when LCS already quoted | `>= 0`, 2 decimal places. Recalculates `total`. |
 | `courier` | no | Shipping provider name |
 | `trackingNumber` | no | Courier tracking id |
 | `trackingUrl` | no | Public tracking link |
@@ -337,19 +337,19 @@ Success → updated order + message like `Order status updated to CONFIRMED`.
 Invalid transition → `400` with allowed list, e.g.  
 `Cannot transition order from PENDING to SHIPPED. Allowed: CONFIRMED, CANCELLED`
 
-Confirm without shipping → `400` — `shippingAmount is required when confirming an order`
+Confirm A TO Z without shipping → `400` — `shippingAmount is required when confirming an order`
 
 **UI:**
 
 1. Load `GET /orders/statuses` once (cache)
 2. On detail, options = `statuses.find(s => s.status === order.status).next`
-3. When moving to `CONFIRMED`, show a shipping amount input, then `PATCH` with `{ status: "CONFIRMED", shippingAmount }`
+3. When moving to `CONFIRMED`, if `order.shippingAmount` is 0, show a shipping amount input, then `PATCH` with `{ status: "CONFIRMED", shippingAmount }`. If LCS already quoted (`shippingAmount > 0`), confirm without that field.
 4. On change → `PATCH` → replace local order with `data`
 5. Disable control while request in flight
 
 Suggested primary path for ops:
 
-`PENDING` → `CONFIRMED` (enter shipping) → `SHIPPED` → `DELIVERED`  
+`PENDING` → `CONFIRMED` (enter shipping only if still 0) → `SHIPPED` → `DELIVERED`  
 Separate actions for `CANCELLED` / `RETURNED` with confirm (stock restores).
 
 ---

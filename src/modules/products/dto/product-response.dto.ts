@@ -49,6 +49,13 @@ export class ProductResponseDto {
   @ApiProperty()
   lowStock!: number;
 
+  @ApiPropertyOptional({
+    example: 500,
+    nullable: true,
+    description: 'Parcel weight in grams for LCS quotes',
+  })
+  weightGrams?: number | null;
+
   @ApiProperty({
     description:
       'True when current stock is at or below the low-stock threshold',

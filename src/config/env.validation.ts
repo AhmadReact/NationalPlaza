@@ -316,6 +316,34 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   OPENAI_SYSTEM_PROMPT?: string;
+
+  @IsString()
+  @IsOptional()
+  LCS_API_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  LCS_API_PASSWORD?: string;
+
+  @IsString()
+  @IsOptional()
+  LCS_API_BASE_URL?: string;
+
+  @IsOptional()
+  LCS_ORIGIN_CITY_ID?: number;
+
+  @IsString()
+  @IsOptional()
+  LCS_SHIPMENT_TYPE?: string;
+
+  @IsOptional()
+  LCS_DEFAULT_WEIGHT_GRAMS?: number;
+
+  @IsOptional()
+  LCS_REQUEST_TIMEOUT_MS?: number;
+
+  @IsOptional()
+  LCS_QUOTE_CACHE_TTL_MS?: number;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

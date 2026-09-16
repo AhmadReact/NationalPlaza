@@ -15,8 +15,9 @@ Add to Cart (guest)
   → Checkout page (no login)
        · email + phone
        · shipping address (inline form)
-       · delivery method (do not show method price as a shipping fee)
-       · message: “Our representative will tell you the shipping charges.”
+       · delivery method: A TO Z Cargo (pending quote, typically cheaper) or LCS (live tariff)
+       · A TO Z: “Our representative will tell you the shipping charges.”
+       · LCS: show quoted shipping on the preview
        · optional coupon / notes
   → Preview totals
   → Place order
@@ -91,6 +92,8 @@ Store `guestToken` in `localStorage`.
 GET /api/cart/guest/{guestToken}
 GET /api/delivery-methods
 ```
+
+Pick **A TO Z Cargo** (`quotesLiveRates: false`, typically cheaper, pending quote) or **Leopards Courier (LCS)** (`quotesLiveRates: true`, live tariff). Do not show method `price` as the fee. Re-preview when city or courier changes.
 
 Optional coupon preview:
 
@@ -167,6 +170,7 @@ Same totals shape as logged-in checkout, plus:
 {
   items: [/* … */],
   subtotal, discountAmount, shippingAmount, shippingPending, shippingMessage,
+  shippingBreakdown, quotesLiveRates, deliveryMethodCode,
   taxRate, taxAmount, taxableAmount, total,
   deliveryMethodName,
   shippingAddress: { /* snapshot */ },

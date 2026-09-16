@@ -276,8 +276,14 @@ export class OrdersService {
       discountAmount: Number(order.discountAmount),
       deliveryMethodName: order.deliveryMethodName,
       shippingAmount: Number(order.shippingAmount),
-      shippingPending: isShippingPending(order.status),
-      shippingMessage: isShippingPending(order.status)
+      shippingPending: isShippingPending(
+        order.status,
+        Number(order.shippingAmount),
+      ),
+      shippingMessage: isShippingPending(
+        order.status,
+        Number(order.shippingAmount),
+      )
         ? SHIPPING_PENDING_MESSAGE
         : null,
       taxRate: Number(order.taxRate),
@@ -314,6 +320,9 @@ export class OrdersService {
     confirming: boolean,
   ): { shippingAmount: number; total: number } | undefined {
     if (confirming && shippingAmount === undefined) {
+      if (Number(existing.shippingAmount) > 0) {
+        return undefined;
+      }
       throw new BadRequestException(
         'shippingAmount is required when confirming an order',
       );

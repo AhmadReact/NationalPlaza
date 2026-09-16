@@ -62,7 +62,7 @@ export class UpdateOrderStatusDto {
   @ApiPropertyOptional({
     example: 250,
     description:
-      'Required when confirming PENDING → CONFIRMED. Recalculates order total.',
+      'Required when confirming A TO Z orders (shippingAmount is 0). Optional when LCS already quoted at checkout.',
   })
   @IsOptional()
   @Type(() => Number)

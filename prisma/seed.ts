@@ -166,6 +166,60 @@ async function main(): Promise<void> {
       `Seeded ${seed.roleSlug}: ${user.email} (password: ${seed.password})`,
     );
   }
+
+  console.log('\nSeeding delivery methods:');
+
+  await prisma.deliveryMethod.updateMany({
+    where: { code: 'STANDARD' },
+    data: { isActive: false },
+  });
+
+  const deliveryMethods = [
+    {
+      code: 'A_TO_Z',
+      name: 'A TO Z Cargo',
+      description:
+        'Typically lower than Leopards. Our representative will confirm the shipping charges after you place the order.',
+      price: 0,
+      estimatedDaysMin: 2,
+      estimatedDaysMax: 4,
+      quotesLiveRates: false,
+      isActive: true,
+      sortOrder: 0,
+    },
+    {
+      code: 'LCS',
+      name: 'Leopards Courier (LCS)',
+      description:
+        'Live tariff from Leopards Courier. Charges are calculated at checkout from your city and parcel weight.',
+      price: 0,
+      estimatedDaysMin: 1,
+      estimatedDaysMax: 7,
+      quotesLiveRates: true,
+      isActive: true,
+      sortOrder: 1,
+    },
+  ] as const;
+
+  for (const method of deliveryMethods) {
+    const row = await prisma.deliveryMethod.upsert({
+      where: { code: method.code },
+      update: {
+        name: method.name,
+        description: method.description,
+        price: method.price,
+        estimatedDaysMin: method.estimatedDaysMin,
+        estimatedDaysMax: method.estimatedDaysMax,
+        quotesLiveRates: method.quotesLiveRates,
+        isActive: method.isActive,
+        sortOrder: method.sortOrder,
+      },
+      create: method,
+    });
+    console.log(
+      `  ${row.code}: ${row.name} (live rates: ${row.quotesLiveRates})`,
+    );
+  }
 }
 
 main()

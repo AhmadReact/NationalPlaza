@@ -67,6 +67,15 @@ export class CreateDeliveryMethodDto {
   @IsInt()
   @Min(0)
   sortOrder?: number;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'True for Leopards (LCS): checkout quotes shipping live via tariff API.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  quotesLiveRates?: boolean;
 }
 
 export class UpdateDeliveryMethodDto {
@@ -115,6 +124,14 @@ export class UpdateDeliveryMethodDto {
   @IsInt()
   @Min(0)
   sortOrder?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'True for Leopards (LCS): checkout quotes shipping live via tariff API.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  quotesLiveRates?: boolean;
 }
 
 export class DeliveryMethodResponseDto {
@@ -144,6 +161,12 @@ export class DeliveryMethodResponseDto {
 
   @ApiProperty()
   sortOrder!: number;
+
+  @ApiProperty({
+    description:
+      'True for Leopards (LCS): checkout quotes shipping live. False for A TO Z Cargo.',
+  })
+  quotesLiveRates!: boolean;
 
   @ApiProperty()
   createdAt!: Date;

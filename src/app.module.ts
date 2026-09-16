@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
 import { CommonModule } from './common/common.module';
 import { configuration, validateEnv } from './config';
 import { AuthModule } from './modules/auth/auth.module';
@@ -26,6 +27,7 @@ import { RolesModule } from './modules/roles/roles.module';
 import { UsersModule } from './modules/users/users.module';
 import { WarehousesModule } from './modules/warehouses/warehouses.module';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
+import { LcsModule } from './modules/lcs/lcs.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -38,6 +40,7 @@ import { PrismaModule } from './prisma/prisma.module';
       validate: validateEnv,
     }),
     EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
     CommonModule,
     PrismaModule,
     MailModule,
@@ -61,6 +64,7 @@ import { PrismaModule } from './prisma/prisma.module';
     EmailModule,
     HomeModule,
     WhatsAppModule,
+    LcsModule,
     AiModule,
     AuthModule,
   ],

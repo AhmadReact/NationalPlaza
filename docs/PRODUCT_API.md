@@ -83,6 +83,7 @@ Images are **not** accepted on product create. Upload only after the product exi
 | `costPrice` | no | number | ≥ 0 |
 | `stock` | no | int | ≥ 0, default `0` |
 | `lowStock` | no | int | ≥ 0, default `5` |
+| `weightGrams` | no | int | ≥ 1; parcel weight for LCS quotes. Default `LCS_DEFAULT_WEIGHT_GRAMS` (500) when omitted |
 | `isFeatured` | no | boolean | default `false` |
 | `status` | no | enum | `ACTIVE` \| `INACTIVE`, default `ACTIVE` |
 | `attributeValues` | no | array | Category-filter values; each `{ attributeId, optionIds[] }` must belong to `categoryId` |
@@ -120,6 +121,7 @@ Images are **not** accepted on product create. Upload only after the product exi
   costPrice: number | null;
   stock: number;
   lowStock: number;
+  weightGrams: number | null;
   isLowStock: boolean;      // stock <= lowStock
   isFeatured: boolean;
   status: "ACTIVE" | "INACTIVE";
@@ -199,7 +201,7 @@ Storefront collection pages should load sidebar options from `GET /api/categorie
 | **Content-Type** | `application/json` |
 
 All create fields optional (partial update).  
-Nullable clears: `barcode`, `description`, `salePrice`, `costPrice` may be set to `null`.
+Nullable clears: `barcode`, `description`, `salePrice`, `costPrice`, `weightGrams` may be set to `null`.
 
 ---
 

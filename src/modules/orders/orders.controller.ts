@@ -127,7 +127,7 @@ export class OrdersController {
   @ApiOperation({
     summary: 'Update order status (admin)',
     description:
-      'Lifecycle: PENDING → CONFIRMED → SHIPPED → DELIVERED. Also CANCELLED / RETURNED where allowed. shippingAmount is required when confirming.',
+      'Lifecycle: PENDING → CONFIRMED → SHIPPED → DELIVERED. Also CANCELLED / RETURNED where allowed. shippingAmount is required when confirming if it is still 0 (A TO Z). LCS-quoted orders can be confirmed without sending shippingAmount.',
   })
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,

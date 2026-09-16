@@ -3,8 +3,14 @@ import { OrderStatus } from '../../generated/prisma/client';
 export const SHIPPING_PENDING_MESSAGE =
   'Our representative will tell you the shipping charges.';
 
-export function isShippingPending(status: OrderStatus): boolean {
-  return status === OrderStatus.PENDING;
+export function isShippingPending(
+  status: OrderStatus,
+  shippingAmount: number | { toString(): string } = 0,
+): boolean {
+  if (status !== OrderStatus.PENDING) {
+    return false;
+  }
+  return Number(shippingAmount) <= 0;
 }
 
 export function recalculateOrderTotal(params: {

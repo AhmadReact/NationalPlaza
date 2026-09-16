@@ -118,6 +118,20 @@ export class UpdateProductDto {
   @Min(0)
   lowStock?: number;
 
+  @ApiPropertyOptional({
+    example: 500,
+    minimum: 1,
+    nullable: true,
+    description:
+      'Parcel weight in grams for LCS tariff quotes. Null uses the default weight.',
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  weightGrams?: number | null;
+
   @ApiPropertyOptional({ example: false })
   @IsOptional()
   @Transform(({ value }) => {

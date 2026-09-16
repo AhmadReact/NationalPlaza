@@ -276,6 +276,26 @@ export class CheckoutLineItemDto {
   lineTotal!: number;
 }
 
+export class ShippingBreakdownDto {
+  @ApiProperty({ example: 400 })
+  shipmentCharges!: number;
+
+  @ApiProperty({ example: 0 })
+  cashHandling!: number;
+
+  @ApiProperty({ example: 0 })
+  insuranceCharges!: number;
+
+  @ApiProperty({ example: 73.6 })
+  gstAmount!: number;
+
+  @ApiProperty({ example: 60 })
+  fuelSurchargeAmount!: number;
+
+  @ApiProperty({ example: 533.6 })
+  total!: number;
+}
+
 export class OrderSummaryDto {
   @ApiProperty({ type: [CheckoutLineItemDto] })
   items!: CheckoutLineItemDto[];
@@ -292,23 +312,41 @@ export class OrderSummaryDto {
   @ApiProperty({ example: 'Express Shipping' })
   deliveryMethodName!: string;
 
+  @ApiProperty({ example: 'LCS' })
+  deliveryMethodCode!: string;
+
   @ApiProperty({
-    example: 0,
+    example: true,
     description:
-      'Always 0 at checkout. Staff enter shipping when confirming the order.',
+      'True for LCS: checkout quotes shipping live. False for A TO Z Cargo.',
+  })
+  quotesLiveRates!: boolean;
+
+  @ApiProperty({
+    example: 533.6,
+    description:
+      'Live LCS tariff when quotesLiveRates is true; otherwise 0 until staff confirm.',
   })
   shippingAmount!: number;
 
   @ApiProperty({
-    example: true,
-    description: 'True until staff confirm the order and enter shipping.',
+    example: false,
+    description:
+      'True for A TO Z Cargo until staff enter shipping. False when LCS already quoted.',
   })
   shippingPending!: boolean;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'Our representative will tell you the shipping charges.',
+    nullable: true,
   })
-  shippingMessage!: string;
+  shippingMessage!: string | null;
+
+  @ApiPropertyOptional({
+    type: ShippingBreakdownDto,
+    description: 'Present when LCS quoted live rates',
+  })
+  shippingBreakdown?: ShippingBreakdownDto;
 
   @ApiProperty({
     example: 0.08,
@@ -328,7 +366,7 @@ export class OrderSummaryDto {
   @ApiProperty({
     example: 313.17,
     description:
-      'taxable + tax. Shipping is added when staff confirm the order.',
+      'taxable + tax + shipping. Shipping is 0 for A TO Z until staff confirm.',
   })
   total!: number;
 

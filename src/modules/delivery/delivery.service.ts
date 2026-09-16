@@ -50,6 +50,7 @@ export class DeliveryService {
       estimatedDaysMax: dto.estimatedDaysMax ?? null,
       isActive: dto.isActive ?? true,
       sortOrder: dto.sortOrder ?? 0,
+      quotesLiveRates: dto.quotesLiveRates ?? false,
     });
 
     return ApiResponse.created(
@@ -75,6 +76,9 @@ export class DeliveryService {
     }
     if (dto.isActive !== undefined) data.isActive = dto.isActive;
     if (dto.sortOrder !== undefined) data.sortOrder = dto.sortOrder;
+    if (dto.quotesLiveRates !== undefined) {
+      data.quotesLiveRates = dto.quotesLiveRates;
+    }
 
     const method = await this.deliveryMethodRepository.update(id, data);
     return ApiResponse.updated(
@@ -108,6 +112,7 @@ export class DeliveryService {
       estimatedDaysMax: method.estimatedDaysMax,
       isActive: method.isActive,
       sortOrder: method.sortOrder,
+      quotesLiveRates: method.quotesLiveRates,
       createdAt: method.createdAt,
       updatedAt: method.updatedAt,
     };

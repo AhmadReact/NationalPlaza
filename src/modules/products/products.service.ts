@@ -80,6 +80,7 @@ export class ProductsService {
             : null,
         stock: dto.stock ?? 0,
         lowStock: dto.lowStock ?? 5,
+        weightGrams: dto.weightGrams ?? null,
         isFeatured: dto.isFeatured ?? false,
         status: dto.status ?? ProductStatus.ACTIVE,
         brand: { connect: { id: dto.brandId } },
@@ -238,6 +239,10 @@ export class ProductsService {
 
     if (dto.lowStock !== undefined) {
       data.lowStock = dto.lowStock;
+    }
+
+    if (dto.weightGrams !== undefined) {
+      data.weightGrams = dto.weightGrams;
     }
 
     if (dto.isFeatured !== undefined) {
@@ -459,6 +464,7 @@ export class ProductsService {
       costPrice,
       stock: product.stock,
       lowStock: product.lowStock,
+      weightGrams: product.weightGrams,
       isLowStock: product.stock <= product.lowStock,
       isFeatured: product.isFeatured,
       status: product.status,

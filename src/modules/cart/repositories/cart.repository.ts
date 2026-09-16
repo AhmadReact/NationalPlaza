@@ -17,6 +17,7 @@ const productSelect = {
   price: true,
   salePrice: true,
   stock: true,
+  weightGrams: true,
   status: true,
   deletedAt: true,
 } satisfies Prisma.ProductSelect;
@@ -30,6 +31,7 @@ export type CartProduct = Pick<
   | 'price'
   | 'salePrice'
   | 'stock'
+  | 'weightGrams'
   | 'status'
   | 'deletedAt'
 >;

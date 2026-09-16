@@ -114,6 +114,18 @@ export class CreateProductDto {
   @Min(0)
   lowStock?: number;
 
+  @ApiPropertyOptional({
+    example: 500,
+    minimum: 1,
+    description:
+      'Parcel weight in grams used for LCS tariff quotes. Defaults to LCS_DEFAULT_WEIGHT_GRAMS (500) when omitted.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  weightGrams?: number;
+
   @ApiPropertyOptional({ example: false, default: false })
   @IsOptional()
   @Transform(({ value }) => {

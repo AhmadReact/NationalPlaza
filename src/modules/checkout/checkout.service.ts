@@ -18,6 +18,7 @@ import { CartWithItems } from '../cart/repositories/cart.repository';
 import { CouponsService } from '../coupons/coupons.service';
 import { AddressRepository } from '../customer/repositories/address.repository';
 import { DeliveryMethodRepository } from '../delivery/repositories/delivery-method.repository';
+import { CheckoutOtpService } from './checkout-otp.service';
 import {
   CheckoutAddressInputDto,
   CheckoutAddressSnapshotDto,
@@ -42,7 +43,8 @@ import {
   isShippingPending,
   SHIPPING_PENDING_MESSAGE,
 } from '../orders/shipping';
-import { CheckoutOtpService } from './checkout-otp.service';
+import { LcsQuoteService } from '../lcs/lcs-quote.service';
+import { LcsShippingBreakdown } from '../lcs/lcs.types';
 import { normalizePhoneNumber } from '../whatsapp/utils/phone.util';
 
 type AddressFields = {
@@ -61,6 +63,7 @@ type BuiltSummary = {
   shippingAddress: AddressFields;
   billingAddress: AddressFields;
   deliveryMethodId: string;
+  courier: string | null;
   couponId: string | null;
   cart: CartWithItems;
   guestEmail?: string | null;
@@ -78,6 +81,7 @@ export class CheckoutService {
     private readonly configService: ConfigService,
     private readonly eventEmitter: EventEmitter2,
     private readonly checkoutOtpService: CheckoutOtpService,
+    private readonly lcsQuoteService: LcsQuoteService,
   ) {}
 
   async preview(userId: string, dto: CheckoutRequestDto) {
@@ -162,6 +166,7 @@ export class CheckoutService {
       shippingAddress,
       billingAddress,
       deliveryMethodId,
+      courier,
       couponId,
     } = built;
 
@@ -214,6 +219,7 @@ export class CheckoutService {
           notes: notes?.trim() || null,
           guestEmail: guestEmail ?? null,
           guestPhone: guestPhone ?? null,
+          courier,
           ...(userId ? { user: { connect: { id: userId } } } : {}),
           ...(couponId ? { coupon: { connect: { id: couponId } } } : {}),
           deliveryMethod: { connect: { id: deliveryMethodId } },
@@ -391,7 +397,30 @@ export class CheckoutService {
     );
     const taxRate = this.getTaxRate();
     const taxAmount = Number((taxableAmount * taxRate).toFixed(2));
-    const total = Number((taxableAmount + taxAmount).toFixed(2));
+
+    let quotedShipping = shippingAmount;
+    let shippingPending = true;
+    let shippingMessage: string | null = SHIPPING_PENDING_MESSAGE;
+    let shippingBreakdown: LcsShippingBreakdown | undefined;
+
+    if (deliveryMethod.quotesLiveRates) {
+      const quote = await this.lcsQuoteService.quote({
+        destinationCity: params.shippingAddress.city,
+        itemWeights: params.cart.items.map((item) => ({
+          quantity: item.quantity,
+          weightGrams: item.product.weightGrams,
+        })),
+        codAmount: Number((taxableAmount + taxAmount).toFixed(2)),
+      });
+      quotedShipping = quote.breakdown.total;
+      shippingPending = false;
+      shippingMessage = null;
+      shippingBreakdown = quote.breakdown;
+    }
+
+    const total = Number(
+      (taxableAmount + taxAmount + quotedShipping).toFixed(2),
+    );
 
     const summary: OrderSummaryDto = {
       items,
@@ -399,9 +428,12 @@ export class CheckoutService {
       couponCode,
       discountAmount,
       deliveryMethodName: deliveryMethod.name,
-      shippingAmount,
-      shippingPending: true,
-      shippingMessage: SHIPPING_PENDING_MESSAGE,
+      deliveryMethodCode: deliveryMethod.code,
+      quotesLiveRates: deliveryMethod.quotesLiveRates,
+      shippingAmount: quotedShipping,
+      shippingPending,
+      shippingMessage,
+      shippingBreakdown,
       taxRate,
       taxAmount,
       taxableAmount,
@@ -416,6 +448,9 @@ export class CheckoutService {
       shippingAddress: params.shippingAddress,
       billingAddress: params.billingAddress,
       deliveryMethodId: deliveryMethod.id,
+      courier: deliveryMethod.quotesLiveRates
+        ? 'Leopards'
+        : deliveryMethod.name,
       couponId,
       cart: params.cart,
     };
@@ -556,8 +591,14 @@ export class CheckoutService {
       discountAmount: Number(order.discountAmount),
       deliveryMethodName: order.deliveryMethodName,
       shippingAmount: Number(order.shippingAmount),
-      shippingPending: isShippingPending(order.status),
-      shippingMessage: isShippingPending(order.status)
+      shippingPending: isShippingPending(
+        order.status,
+        Number(order.shippingAmount),
+      ),
+      shippingMessage: isShippingPending(
+        order.status,
+        Number(order.shippingAmount),
+      )
         ? SHIPPING_PENDING_MESSAGE
         : null,
       taxRate: Number(order.taxRate),

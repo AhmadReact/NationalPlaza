@@ -230,7 +230,7 @@ export class InvoiceService {
     summaryRows.push(
       [
         `Shipping (${order.deliveryMethodName})`,
-        isShippingPending(order.status)
+        isShippingPending(order.status, Number(order.shippingAmount))
           ? 'To be confirmed'
           : this.money(Number(order.shippingAmount)),
       ],

@@ -162,12 +162,47 @@ describe('OrdersService status updates', () => {
   });
 
   it('requires shippingAmount when confirming a pending order', async () => {
-    orderRepository.findById.mockResolvedValue(makeGuestOrder());
+    orderRepository.findById.mockResolvedValue(
+      makeGuestOrder({
+        shippingAmount: 0 as unknown as OrderWithItems['shippingAmount'],
+      }),
+    );
 
     await expect(
       service.updateStatus(ORDER_ID, OrderStatus.CONFIRMED),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('confirms an already-quoted LCS order without sending shippingAmount', async () => {
+    const pending = makeGuestOrder({
+      shippingAmount: 533.6 as unknown as OrderWithItems['shippingAmount'],
+      deliveryMethodPrice:
+        533.6 as unknown as OrderWithItems['deliveryMethodPrice'],
+      taxAmount: 80 as unknown as OrderWithItems['taxAmount'],
+      total: 713.6 as unknown as OrderWithItems['total'],
+      courier: 'Leopards',
+    });
+    const confirmed = {
+      ...pending,
+      status: OrderStatus.CONFIRMED,
+    };
+    orderRepository.findById.mockResolvedValue(pending);
+    orderRepository.updateStatus.mockResolvedValue(confirmed);
+
+    const result = await service.updateStatus(ORDER_ID, OrderStatus.CONFIRMED);
+
+    expect(orderRepository.updateStatus).toHaveBeenCalledWith(
+      ORDER_ID,
+      OrderStatus.CONFIRMED,
+      expect.objectContaining({
+        amounts: undefined,
+      }),
+    );
+    expect(result.data?.status).toBe(OrderStatus.CONFIRMED);
+    expect(result.data?.shippingAmount).toBe(533.6);
+    expect(result.data?.shippingPending).toBe(false);
+    expect(eventEmitter.emit).toHaveBeenCalled();
   });
 
   it('confirms an order, stores shipping, and recalculates total', async () => {

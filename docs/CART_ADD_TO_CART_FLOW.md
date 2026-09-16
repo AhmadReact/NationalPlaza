@@ -331,9 +331,7 @@ GET /api/cart/guest/{guestToken}
 
 Use `data.items`, `data.itemCount`, `data.subtotal` to render the cart.
 
-Cart has **no shipping amount**. Do not calculate shipping on this page. Show:
-
-> Our representative will tell you the shipping charges.
+Cart has **no shipping amount**. Shipping is chosen at checkout (LCS live rate or A TO Z pending quote). Do not calculate a fee on this page.
 
 | User action | API |
 |-------------|-----|
@@ -430,11 +428,14 @@ Save returned `id` as `shippingAddressId`.
 
 #### Delivery methods
 
-`GET /api/delivery-methods` returns active methods. Still send `deliveryMethodId` at checkout. **Do not show `price` as a shipping fee.** On cart and checkout, show:
+`GET /api/delivery-methods` returns active methods. Send `deliveryMethodId` at checkout. **Do not show `price` as a shipping fee** — it is not the live rate.
 
-> Our representative will tell you the shipping charges.
+| `code` | Name | `quotesLiveRates` | Checkout behaviour |
+|--------|------|-------------------|--------------------|
+| `A_TO_Z` | A TO Z Cargo | `false` | No live fee. Show: “Our representative will tell you the shipping charges.” Typically cheaper than LCS. |
+| `LCS` | Leopards Courier (LCS) | `true` | Call preview whenever city or method changes. Show `shippingAmount` and optional `shippingBreakdown` immediately. |
 
-Checkout totals do **not** include shipping. Staff enter shipping when they confirm the order.
+If LCS cannot quote (unknown city or API down), preview returns `400`/`503` with a message to choose A TO Z Cargo.
 
 ---
 
@@ -476,20 +477,30 @@ Content-Type: application/json
   couponCode: string | null;
   discountAmount: number;
   deliveryMethodName: string;
-  shippingAmount: number;   // always 0 at checkout
-  shippingPending: true;
-  shippingMessage: string;  // "Our representative will tell you the shipping charges."
+  deliveryMethodCode: string;
+  quotesLiveRates: boolean;
+  shippingAmount: number;   // live LCS tariff, or 0 for A TO Z
+  shippingPending: boolean; // true only for A TO Z (no live quote)
+  shippingMessage: string | null; // pending copy for A TO Z; null for LCS
+  shippingBreakdown?: {     // LCS only
+    shipmentCharges: number;
+    cashHandling: number;
+    insuranceCharges: number;
+    gstAmount: number;
+    fuelSurchargeAmount: number;
+    total: number;
+  };
   taxRate: number;          // e.g. 0.08
   taxAmount: number;
   taxableAmount: number;    // max(subtotal - discount, 0)
-  total: number;            // taxable + tax (no shipping yet)
+  total: number;            // taxable + tax + shippingAmount
   shippingAddress: { fullName, phone, line1, line2, city, state, postalCode, country };
   billingAddress: { /* same shape */ };
   billingSameAsShipping: boolean;
 }
 ```
 
-Formula: `total = taxableAmount + taxAmount`. Shipping is added later when staff confirm the order.
+Formula: `total = taxableAmount + taxAmount + shippingAmount`. Tax is not applied to shipping. Re-preview when the customer changes city or courier so LCS rates update on the go.
 
 ---
 
@@ -543,7 +554,9 @@ Wrong code → `400` `"Invalid OTP"`. The order is created only after OTP verifi
   couponCode: string | null;
   discountAmount: number;
   deliveryMethodName: string;
-  shippingAmount: number;
+  shippingAmount: number;       // live LCS tariff, or 0 for A TO Z
+  shippingPending: boolean;
+  shippingMessage: string | null;
   taxRate: number;
   taxAmount: number;
   total: number;

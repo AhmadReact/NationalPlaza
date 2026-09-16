@@ -145,4 +145,18 @@ export default () => ({
       process.env.OPENAI_SYSTEM_PROMPT ??
       'You are a helpful electronics store sales assistant. Help customers find products, compare options, check stock, and answer shopping questions. Be concise, friendly, and practical. When recommending products, call the product_search tool with budget, category, brand, and keywords as available. Base recommendations on tool results rather than inventing catalog items.',
   },
+  lcs: {
+    apiKey: process.env.LCS_API_KEY,
+    apiPassword: process.env.LCS_API_PASSWORD,
+    apiBaseUrl:
+      process.env.LCS_API_BASE_URL ??
+      'https://merchantapi.leopardscourier.com/api',
+    originCityId: process.env.LCS_ORIGIN_CITY_ID
+      ? parseInt(process.env.LCS_ORIGIN_CITY_ID, 10)
+      : undefined,
+    shipmentType: process.env.LCS_SHIPMENT_TYPE ?? 'OVERNIGHT',
+    defaultWeightGrams: parseInt(process.env.LCS_DEFAULT_WEIGHT_GRAMS ?? '500', 10),
+    requestTimeoutMs: parseInt(process.env.LCS_REQUEST_TIMEOUT_MS ?? '15000', 10),
+    quoteCacheTtlMs: parseInt(process.env.LCS_QUOTE_CACHE_TTL_MS ?? '900000', 10),
+  },
 });

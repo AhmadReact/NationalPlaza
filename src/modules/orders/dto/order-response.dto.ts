@@ -35,7 +35,7 @@ export class OrderResponseDto {
 
   @ApiProperty({
     description:
-      'True while status is PENDING; shipping is set when confirmed.',
+      'True while status is PENDING and shipping has not been quoted yet (A TO Z Cargo). False when LCS already quoted at checkout.',
   })
   shippingPending!: boolean;
 
