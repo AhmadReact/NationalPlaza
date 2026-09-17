@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { WhatsAppAdminRecipientRepository } from './repositories/whatsapp-admin-recipient.repository';
 import { WhatsAppNotificationRepository } from './repositories/whatsapp-notification.repository';
 import { WhatsAppWebhookRepository } from './repositories/whatsapp-webhook.repository';
 import { WhatsAppInboundListener } from './whatsapp-inbound.listener';
@@ -18,6 +19,7 @@ import { WhatsAppWebhookService } from './whatsapp-webhook.service';
     WhatsAppOrderListener,
     WhatsAppInboundListener,
     WhatsAppNotificationRepository,
+    WhatsAppAdminRecipientRepository,
     WhatsAppWebhookRepository,
   ],
   exports: [WhatsAppService, WhatsAppWebhookService],

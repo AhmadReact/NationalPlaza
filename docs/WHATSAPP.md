@@ -28,8 +28,11 @@ Add these to the **backend** `.env` only. Do not put them in Next.js or any brow
 | `WHATSAPP_CANCELLED_TEMPLATE` | yes (for CANCELLED) | — | Template name |
 | `WHATSAPP_RETURNED_TEMPLATE` | yes (for RETURNED) | — | Template name |
 | `WHATSAPP_CHECKOUT_OTP_TEMPLATE` | yes (for checkout OTP) | — | Authentication template name |
+| `WHATSAPP_ADMIN_NEW_ORDER_TEMPLATE` | no (skip staff alerts if empty) | — | Staff new-order template name |
 
 If the token or phone number ID is missing, order creation still succeeds and WhatsApp is skipped with a server warning.
+
+Staff phones are **not** in env. Add them with `POST /api/admin/whatsapp/recipients`. If that list is empty, **customer** WhatsApp still sends and staff alerts are skipped.
 
 ---
 
@@ -60,7 +63,7 @@ Business-initiated order alerts **must** use approved **UTILITY** templates. Tem
 
 Create **new** templates if an approved one still has the old wording or a different number of variables. Meta does not let you change approved body text in place.
 
-Category: **Utility**. Add a **View Order** URL button on every order template except **delivered** (see below).
+Category: **Utility**. Add a **View Order** URL button on every **customer** order template except **delivered** (see below). The staff `admin_new_order` template has **no** URL button.
 
 Meta body-variable rules (this is why submit fails if ignored):
 
@@ -71,13 +74,14 @@ Meta body-variable rules (this is why submit fails if ignored):
 | Order step | Env var | Suggested name | Variables |
 |---|---|---|---|
 | Customer places order (`PENDING`) | `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE` | `order_placed` | 2 |
+| Staff phones: customer placed an order | `WHATSAPP_ADMIN_NEW_ORDER_TEMPLATE` | `admin_new_order` | 4 |
 | Staff confirms + shipping (`CONFIRMED`) | `WHATSAPP_ORDER_CONFIRMED_TEMPLATE` | `order_confirmed` | 4 |
 | Shipped | `WHATSAPP_SHIPMENT_TEMPLATE` | `order_shipped` | 4 |
 | Delivered | `WHATSAPP_DELIVERED_TEMPLATE` | `order_delivered` | 2 |
 | Cancelled | `WHATSAPP_CANCELLED_TEMPLATE` | `order_cancelled_v2` | 2 |
 | Returned | `WHATSAPP_RETURNED_TEMPLATE` | `order_returned` | 2 |
 
-Every order template except **delivered** and checkout OTP must also include a **Visit website** button:
+Every **customer** order template except **delivered** and checkout OTP must also include a **Visit website** button:
 
 - Button text: `View Order`
 - URL type: **Dynamic**
@@ -114,6 +118,44 @@ Your order #{{2}} has been placed and we will confirm your order.
 
 A representative will call you with the shipping charges.
 ```
+
+### `admin_new_order` — `WHATSAPP_ADMIN_NEW_ORDER_TEMPLATE`
+
+Sent on checkout (`order.created`) to every **active** row in `whatsapp_admin_recipients`. This is **not** the customer `order_placed` template.
+
+Body only. Do **not** add a Visit website / View Order button (the storefront order URL is for customers).
+
+| Var | Value |
+|---|---|
+| `{{1}}` | Order number |
+| `{{2}}` | Customer name |
+| `{{3}}` | Order total (formatted, e.g. `15,000`) |
+| `{{4}}` | Delivery method name (`LCS`, `A TO Z Cargo`, …) |
+
+```
+New order #{{1}} from {{2}}.
+
+Total: {{3}}
+Delivery: {{4}}.
+```
+
+Staff numbers are managed in admin:
+
+```http
+GET    /api/admin/whatsapp/recipients
+POST   /api/admin/whatsapp/recipients
+GET    /api/admin/whatsapp/recipients/{id}
+PATCH  /api/admin/whatsapp/recipients/{id}
+DELETE /api/admin/whatsapp/recipients/{id}
+```
+
+Create body:
+
+```json
+{ "phoneNumber": "03001111111", "label": "Store manager" }
+```
+
+Pakistani local numbers are normalized the same way as customer phones (`0300…` → `92…`). Duplicate numbers return 409. Set `"isActive": false` to pause a number without deleting it. Inactive rows are not messaged. In Meta **Dev** mode, each staff number must be on the allowed recipients list.
 
 ### `order_confirmed` — `WHATSAPP_ORDER_CONFIRMED_TEMPLATE`
 
@@ -350,11 +392,14 @@ Behaviour:
 3. HTTP response returns the created order immediately.
 4. `order.created` is emitted **after** the order exists.
 5. `WhatsAppOrderListener` and `EmailOrderListener` handle the same event independently.
-6. WhatsApp result is stored in `whatsapp_notifications` (`PENDING` → `SENT` or `FAILED`). Email result is stored in `email_notifications`. See `docs/EMAIL.md`.
+6. WhatsApp sends **two** independent templates:
+   - `order_placed` to the customer phone
+   - `admin_new_order` to each **active** `whatsapp_admin_recipients` row (skipped if none)
+7. WhatsApp result is stored in `whatsapp_notifications` (`PENDING` → `SENT` or `FAILED`). Email result is stored in `email_notifications`. See `docs/EMAIL.md`.
 
-A Meta outage does **not** roll back the order.
+A Meta outage does **not** roll back the order. A failed customer send does **not** skip the admin send, and the reverse is also true.
 
-Phone resolution order: shipping phone → guest phone → billing phone → user profile phone. Pakistani numbers (`0300…`, `+92…`, `92…`) are normalized to `923001234567`. Other-country numbers are not rewritten to `92`.
+Phone resolution order (customer messages only): shipping phone → guest phone → billing phone → user profile phone. Pakistani numbers (`0300…`, `+92…`, `92…`) are normalized to `923001234567`. Other-country numbers are not rewritten to `92`. Staff alerts use the admin recipient table only.
 
 ---
 
@@ -364,7 +409,7 @@ Existing statuses: `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, 
 
 | Transition | Template |
 |---|---|
-| Order created (`PENDING`) | `order_placed` |
+| Order created (`PENDING`) | `order_placed` (customer) **and** `admin_new_order` (staff phones) |
 | → `CONFIRMED` | `order_confirmed` (includes shipping + total) |
 | → `SHIPPED` | `order_shipped` |
 | → `DELIVERED` | `order_delivered` |
@@ -393,7 +438,7 @@ Admin `PATCH /api/orders/:id/status` may also send:
 
 `courier`, `trackingNumber`, and `trackingUrl` are optional columns on `orders` (they did not exist before). Prefer setting them in the same request that marks the order `SHIPPED`.
 
-No WhatsApp message is sent when the status is saved as the same value again (including a second `CANCELLED`). Duplicate successful sends for the same `orderId + eventType` are skipped.
+No WhatsApp message is sent when the status is saved as the same value again (including a second `CANCELLED`). Duplicate successful sends for the same `orderId + eventType + phoneNumber` are skipped.
 
 ---
 
@@ -411,7 +456,7 @@ Authorization: Bearer <admin_access_token>
 | `page` | `1` | ≥ 1 |
 | `limit` | `20` | 1–100 |
 | `status` | — | `PENDING` \| `SENT` \| `FAILED` |
-| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_CONFIRMED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` |
+| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_CONFIRMED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` \| `ADMIN_NEW_ORDER` |
 | `orderId` | — | Filter by order UUID |
 | `search` | — | Matches **order number** or phone digits (min 3 digits) |
 

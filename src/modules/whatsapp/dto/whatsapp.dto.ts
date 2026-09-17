@@ -1,6 +1,7 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -163,6 +164,50 @@ export class WhatsAppNotificationResponseDto {
 
   @ApiPropertyOptional({ nullable: true })
   sentAt?: Date | null;
+
+  @ApiProperty()
+  createdAt!: Date;
+
+  @ApiProperty()
+  updatedAt!: Date;
+}
+
+export class CreateWhatsAppAdminRecipientDto {
+  @ApiProperty({ example: '03001234567' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  phoneNumber!: string;
+
+  @ApiPropertyOptional({ example: 'Store manager' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  label?: string;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class UpdateWhatsAppAdminRecipientDto extends PartialType(
+  CreateWhatsAppAdminRecipientDto,
+) {}
+
+export class WhatsAppAdminRecipientResponseDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  phoneNumber!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  label!: string | null;
+
+  @ApiProperty()
+  isActive!: boolean;
 
   @ApiProperty()
   createdAt!: Date;

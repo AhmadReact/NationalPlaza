@@ -253,7 +253,49 @@ Toast: Meta **accepted** the message, not that the phone received it. Show `data
 
 UI copy: “Development-mode numbers must be added in Meta → WhatsApp → API Setup → To.”
 
-### 3. Notification history
+### 3. Staff recipients (new-order alerts)
+
+On the same WhatsApp settings page, add a small table of **staff numbers** that get `admin_new_order` when a customer places an order. Gate with `NOTIFICATIONS`. Do **not** read numbers from env.
+
+```http
+GET /api/admin/whatsapp/recipients
+Authorization: Bearer <admin_token>
+```
+
+`data` is an array (not paginated):
+
+```ts
+{
+  id: string;
+  phoneNumber: string;   // stored normalized, e.g. 923001234567
+  label: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+```http
+POST /api/admin/whatsapp/recipients
+Authorization: Bearer <admin_token>
+Content-Type: application/json
+
+{ "phoneNumber": "03001111111", "label": "Store manager" }
+```
+
+Optional: `"isActive": true` (default true). Invalid phone → 400. Duplicate after normalize → 409.
+
+```http
+GET /api/admin/whatsapp/recipients/{id}
+PATCH /api/admin/whatsapp/recipients/{id}
+DELETE /api/admin/whatsapp/recipients/{id}
+```
+
+PATCH body can include `phoneNumber`, `label`, `isActive`. Use `isActive: false` to pause without deleting. Inactive rows are not messaged.
+
+UI: phone input, optional label, active toggle, delete. After create, show the normalized `data.phoneNumber`.
+
+### 4. Notification history
 
 ```http
 GET /api/admin/whatsapp/notifications?page=1&limit=20&status=FAILED&eventType=ORDER_SHIPPED&search=ORD
@@ -265,7 +307,7 @@ Authorization: Bearer <admin_token>
 | `page` | `1` | ≥ 1 |
 | `limit` | `20` | 1–100 |
 | `status` | — | `PENDING` \| `SENT` \| `FAILED` |
-| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_CONFIRMED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` |
+| `eventType` | — | `ORDER_CONFIRMATION` \| `ORDER_CONFIRMED` \| `ORDER_SHIPPED` \| `ORDER_DELIVERED` \| `ORDER_CANCELLED` \| `ORDER_RETURNED` \| `ADMIN_NEW_ORDER` |
 | `orderId` | — | Order UUID |
 | `search` | — | Order number or phone digits |
 
@@ -334,7 +376,8 @@ type WhatsAppNotification = {
     | "ORDER_SHIPPED"
     | "ORDER_DELIVERED"
     | "ORDER_CANCELLED"
-    | "ORDER_RETURNED";
+    | "ORDER_RETURNED"
+    | "ADMIN_NEW_ORDER";
   templateName: string;
   status: "PENDING" | "SENT" | "FAILED";
   messageId: string | null;

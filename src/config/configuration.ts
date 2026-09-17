@@ -135,6 +135,7 @@ export default () => ({
       cancelled: process.env.WHATSAPP_CANCELLED_TEMPLATE ?? '',
       returned: process.env.WHATSAPP_RETURNED_TEMPLATE ?? '',
       checkoutOtp: process.env.WHATSAPP_CHECKOUT_OTP_TEMPLATE ?? '',
+      adminNewOrder: process.env.WHATSAPP_ADMIN_NEW_ORDER_TEMPLATE ?? '',
     },
   },
   openai: {

@@ -81,3 +81,29 @@ export function phoneLookupVariants(normalized: string): string[] {
 
   return [...variants];
 }
+
+/**
+ * Parses a comma/semicolon/newline-separated list of admin WhatsApp numbers.
+ * Invalid entries are skipped. Duplicates are removed after normalization.
+ */
+export function parseAdminPhoneList(
+  input: string | null | undefined,
+): string[] {
+  if (!input?.trim()) {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const phones: string[] = [];
+
+  for (const part of input.split(/[,;\n]+/)) {
+    const normalized = normalizePhoneNumber(part.trim());
+    if (!normalized || seen.has(normalized)) {
+      continue;
+    }
+    seen.add(normalized);
+    phones.push(normalized);
+  }
+
+  return phones;
+}

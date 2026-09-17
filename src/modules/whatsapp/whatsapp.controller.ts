@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -13,7 +15,9 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permission } from '../../generated/prisma/client';
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import {
+  CreateWhatsAppAdminRecipientDto,
   QueryWhatsAppNotificationsDto,
+  UpdateWhatsAppAdminRecipientDto,
   WhatsAppHealthResponseDto,
   WhatsAppTestMessageDto,
 } from './dto/whatsapp.dto';
@@ -34,6 +38,46 @@ export class WhatsAppController {
   })
   health(): WhatsAppHealthResponseDto {
     return this.whatsAppService.getHealth();
+  }
+
+  @Get('recipients')
+  @ApiOperation({
+    summary: 'List staff WhatsApp numbers for new-order alerts',
+  })
+  listRecipients() {
+    return this.whatsAppService.listAdminRecipients();
+  }
+
+  @Post('recipients')
+  @ApiOperation({
+    summary: 'Add a staff WhatsApp number for new-order alerts',
+  })
+  createRecipient(@Body() dto: CreateWhatsAppAdminRecipientDto) {
+    return this.whatsAppService.createAdminRecipient(dto);
+  }
+
+  @Get('recipients/:id')
+  @ApiOperation({ summary: 'Get a staff WhatsApp recipient by id' })
+  findRecipient(@Param('id', ParseUUIDPipe) id: string) {
+    return this.whatsAppService.findAdminRecipient(id);
+  }
+
+  @Patch('recipients/:id')
+  @ApiOperation({
+    summary: 'Update a staff WhatsApp recipient (phone, label, or active)',
+  })
+  updateRecipient(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateWhatsAppAdminRecipientDto,
+  ) {
+    return this.whatsAppService.updateAdminRecipient(id, dto);
+  }
+
+  @Delete('recipients/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Remove a staff WhatsApp recipient' })
+  removeRecipient(@Param('id', ParseUUIDPipe) id: string) {
+    return this.whatsAppService.removeAdminRecipient(id);
   }
 
   @Post('test')

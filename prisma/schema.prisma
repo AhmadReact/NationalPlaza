@@ -1122,6 +1122,7 @@ enum WhatsAppEventType {
   ORDER_DELIVERED
   ORDER_CANCELLED
   ORDER_RETURNED
+  ADMIN_NEW_ORDER
 }
 
 enum WhatsAppConversationStatus {
@@ -1174,12 +1175,27 @@ model WhatsAppNotification {
   order    Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   customer User? @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
-  @@unique([orderId, eventType])
+  @@unique([orderId, eventType, phoneNumber])
   @@index([customerId])
   @@index([messageId])
   @@index([status, createdAt])
   @@index([createdAt])
   @@map("whatsapp_notifications")
+}
+
+/// Staff WhatsApp numbers for new-order alerts. RLS enabled with no client
+/// policies — Data API cannot read this table. NestJS/Prisma still has full access.
+model WhatsAppAdminRecipient {
+  id          String   @id @default(uuid()) @db.Uuid
+  phoneNumber String   @unique @map("phone_number")
+  label       String?
+  isActive    Boolean  @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("whatsapp_admin_recipients")
 }
 
 model WhatsAppConversation {

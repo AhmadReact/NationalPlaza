@@ -304,6 +304,10 @@ class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
+  WHATSAPP_ADMIN_NEW_ORDER_TEMPLATE?: string;
+
+  @IsString()
+  @IsOptional()
   OPENAI_API_KEY?: string;
 
   @IsString()

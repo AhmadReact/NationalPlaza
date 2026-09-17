@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -7,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import {
   OrderStatus,
+  WhatsAppAdminRecipient,
   WhatsAppEventType,
   WhatsAppNotification,
   WhatsAppNotificationStatus,
@@ -17,11 +19,15 @@ import {
   OrderStatusChangedEvent,
 } from '../orders/events/order.events';
 import {
+  CreateWhatsAppAdminRecipientDto,
   QueryWhatsAppNotificationsDto,
+  UpdateWhatsAppAdminRecipientDto,
+  WhatsAppAdminRecipientResponseDto,
   WhatsAppHealthResponseDto,
   WhatsAppTestMessageDto,
   WhatsAppTestType,
 } from './dto/whatsapp.dto';
+import { WhatsAppAdminRecipientRepository } from './repositories/whatsapp-admin-recipient.repository';
 import {
   WhatsAppNotificationRepository,
   WhatsAppNotificationWithOrder,
@@ -44,6 +50,7 @@ export class WhatsAppService {
   constructor(
     private readonly configService: ConfigService,
     private readonly repository: WhatsAppNotificationRepository,
+    private readonly recipientRepository: WhatsAppAdminRecipientRepository,
     private readonly metaClient: WhatsAppMetaClient,
   ) {}
 
@@ -67,6 +74,103 @@ export class WhatsAppService {
       businessAccountIdConfigured,
       webhookVerifyTokenConfigured,
     };
+  }
+
+  async listAdminRecipients() {
+    const items = await this.recipientRepository.list();
+    return ApiResponse.success(
+      items.map((item) => this.toRecipientResponse(item)),
+      'WhatsApp admin recipients fetched successfully',
+    );
+  }
+
+  async findAdminRecipient(id: string) {
+    const recipient = await this.requireAdminRecipient(id);
+    return ApiResponse.success(
+      this.toRecipientResponse(recipient),
+      'WhatsApp admin recipient fetched successfully',
+    );
+  }
+
+  async createAdminRecipient(dto: CreateWhatsAppAdminRecipientDto) {
+    const phoneNumber = this.requireNormalizedAdminPhone(dto.phoneNumber);
+    const existing = await this.recipientRepository.findByPhone(phoneNumber);
+    if (existing) {
+      throw new ConflictException(
+        'This WhatsApp number is already on the admin recipient list',
+      );
+    }
+
+    try {
+      const recipient = await this.recipientRepository.create({
+        phoneNumber,
+        label: dto.label,
+        isActive: dto.isActive,
+      });
+
+      return ApiResponse.created(
+        this.toRecipientResponse(recipient),
+        'WhatsApp admin recipient created successfully',
+      );
+    } catch (error) {
+      if (this.recipientRepository.isUniqueConstraintError(error)) {
+        throw new ConflictException(
+          'This WhatsApp number is already on the admin recipient list',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async updateAdminRecipient(
+    id: string,
+    dto: UpdateWhatsAppAdminRecipientDto,
+  ) {
+    await this.requireAdminRecipient(id);
+
+    const data: {
+      phoneNumber?: string;
+      label?: string | null;
+      isActive?: boolean;
+    } = {};
+
+    if (dto.phoneNumber !== undefined) {
+      const phoneNumber = this.requireNormalizedAdminPhone(dto.phoneNumber);
+      const existing = await this.recipientRepository.findByPhone(phoneNumber);
+      if (existing && existing.id !== id) {
+        throw new ConflictException(
+          'This WhatsApp number is already on the admin recipient list',
+        );
+      }
+      data.phoneNumber = phoneNumber;
+    }
+    if (dto.label !== undefined) {
+      data.label = dto.label;
+    }
+    if (dto.isActive !== undefined) {
+      data.isActive = dto.isActive;
+    }
+
+    try {
+      const recipient = await this.recipientRepository.update(id, data);
+      return ApiResponse.updated(
+        this.toRecipientResponse(recipient),
+        'WhatsApp admin recipient updated successfully',
+      );
+    } catch (error) {
+      if (this.recipientRepository.isUniqueConstraintError(error)) {
+        throw new ConflictException(
+          'This WhatsApp number is already on the admin recipient list',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async removeAdminRecipient(id: string) {
+    await this.requireAdminRecipient(id);
+    await this.recipientRepository.delete(id);
+    return ApiResponse.deleted('WhatsApp admin recipient removed successfully');
   }
 
   async sendTextMessage(phoneNumber: string, message: string) {
@@ -246,6 +350,43 @@ export class WhatsAppService {
       parameters: [order.shippingFullName, order.orderNumber],
       forceRetry,
     });
+  }
+
+  async sendAdminNewOrderAlerts(
+    order: OrderNotificationPayload,
+  ): Promise<void> {
+    const phones = await this.recipientRepository.listActivePhones();
+    if (phones.length === 0) {
+      this.logger.log(
+        `Skipping admin WhatsApp for order ${order.orderNumber || order.id}: no active admin recipients`,
+      );
+      return;
+    }
+
+    const templateName = this.getTemplateName('adminNewOrder');
+    if (!templateName) {
+      this.logger.warn(
+        `Skipping admin WhatsApp for order ${order.orderNumber || order.id}: template name is not configured`,
+      );
+      return;
+    }
+
+    for (const phoneNumber of phones) {
+      await this.dispatchTemplate({
+        order,
+        eventType: WhatsAppEventType.ADMIN_NEW_ORDER,
+        templateName,
+        parameters: [
+          order.orderNumber,
+          order.shippingFullName,
+          formatOrderTotal(order.total),
+          order.deliveryMethodName,
+        ],
+        recipientPhone: phoneNumber,
+        customerId: null,
+        includeUrlButton: false,
+      });
+    }
   }
 
   async sendOrderStatusUpdate(
@@ -464,6 +605,25 @@ export class WhatsAppService {
       case WhatsAppEventType.ORDER_RETURNED:
         await this.sendOrderReturned(order, true);
         return;
+      case WhatsAppEventType.ADMIN_NEW_ORDER:
+        await this.dispatchTemplate({
+          order,
+          eventType: WhatsAppEventType.ADMIN_NEW_ORDER,
+          templateName:
+            existing.templateName || this.getTemplateName('adminNewOrder'),
+          parameters: [
+            order.orderNumber,
+            order.shippingFullName,
+            formatOrderTotal(order.total),
+            order.deliveryMethodName,
+          ],
+          forceRetry: true,
+          existing,
+          recipientPhone: existing.phoneNumber,
+          customerId: null,
+          includeUrlButton: false,
+        });
+        return;
       default:
         return;
     }
@@ -477,6 +637,8 @@ export class WhatsAppService {
     existing?: WhatsAppNotification;
     forceRetry?: boolean;
     includeUrlButton?: boolean;
+    recipientPhone?: string;
+    customerId?: string | null;
   }): Promise<void> {
     const { order, eventType, parameters, forceRetry } = params;
     let { templateName } = params;
@@ -495,7 +657,9 @@ export class WhatsAppService {
       return;
     }
 
-    const phoneNumber = await this.resolvePhone(order);
+    const phoneNumber = params.recipientPhone
+      ? normalizePhoneNumber(params.recipientPhone)
+      : await this.resolvePhone(order);
     if (!phoneNumber) {
       this.logger.warn(
         `Skipping WhatsApp ${eventType} for order ${order.orderNumber || order.id}: no valid phone number`,
@@ -510,6 +674,8 @@ export class WhatsAppService {
       phoneNumber,
       existing: params.existing,
       forceRetry,
+      customerId:
+        params.customerId === undefined ? order.userId : params.customerId,
     });
 
     if (!claimed) {
@@ -567,19 +733,24 @@ export class WhatsAppService {
     phoneNumber: string;
     existing?: WhatsAppNotification;
     forceRetry?: boolean;
+    customerId?: string | null;
   }): Promise<WhatsAppNotification | null> {
     const existing =
       params.existing ??
-      (await this.repository.findByOrderAndEvent(
+      (await this.repository.findByOrderEventAndPhone(
         params.order.id,
         params.eventType,
+        params.phoneNumber,
       ));
 
     if (!existing) {
       try {
         return await this.repository.createPending({
           orderId: params.order.id,
-          customerId: params.order.userId,
+          customerId:
+            params.customerId === undefined
+              ? params.order.userId
+              : params.customerId,
           phoneNumber: params.phoneNumber,
           eventType: params.eventType,
           templateName: params.templateName,
@@ -588,9 +759,10 @@ export class WhatsAppService {
         if (!this.repository.isUniqueConstraintError(error)) {
           throw error;
         }
-        const raced = await this.repository.findByOrderAndEvent(
+        const raced = await this.repository.findByOrderEventAndPhone(
           params.order.id,
           params.eventType,
+          params.phoneNumber,
         );
         if (!raced || this.isAcceptedDeliveryStatus(raced.status)) {
           return null;
@@ -717,7 +889,8 @@ export class WhatsAppService {
       | 'delivered'
       | 'cancelled'
       | 'returned'
-      | 'checkoutOtp',
+      | 'checkoutOtp'
+      | 'adminNewOrder',
   ): string {
     return (
       this.configService.get<string>(`whatsapp.templates.${key}`)?.trim() ?? ''
@@ -726,6 +899,37 @@ export class WhatsAppService {
 
   private getAccessToken(): string | undefined {
     return this.configService.get<string>('whatsapp.accessToken');
+  }
+
+  private requireNormalizedAdminPhone(input: string): string {
+    const phoneNumber = normalizePhoneNumber(input);
+    if (!phoneNumber) {
+      throw new BadRequestException('Invalid WhatsApp phone number');
+    }
+    return phoneNumber;
+  }
+
+  private async requireAdminRecipient(
+    id: string,
+  ): Promise<WhatsAppAdminRecipient> {
+    const recipient = await this.recipientRepository.findById(id);
+    if (!recipient) {
+      throw new NotFoundException('WhatsApp admin recipient not found');
+    }
+    return recipient;
+  }
+
+  private toRecipientResponse(
+    recipient: WhatsAppAdminRecipient,
+  ): WhatsAppAdminRecipientResponseDto {
+    return {
+      id: recipient.id,
+      phoneNumber: recipient.phoneNumber,
+      label: recipient.label,
+      isActive: recipient.isActive,
+      createdAt: recipient.createdAt,
+      updatedAt: recipient.updatedAt,
+    };
   }
 
   private toNotificationResponse(

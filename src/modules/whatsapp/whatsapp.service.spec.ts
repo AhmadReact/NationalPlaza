@@ -6,6 +6,7 @@ import {
   WhatsAppNotificationStatus,
 } from '../../generated/prisma/client';
 import { OrderNotificationPayload } from '../orders/events/order.events';
+import { WhatsAppAdminRecipientRepository } from './repositories/whatsapp-admin-recipient.repository';
 import { WhatsAppNotificationRepository } from './repositories/whatsapp-notification.repository';
 import { WhatsAppMetaClient } from './whatsapp-meta.client';
 import { WhatsAppService } from './whatsapp.service';
@@ -38,6 +39,7 @@ function makeOrder(
 describe('WhatsAppService', () => {
   let service: WhatsAppService;
   let repository: jest.Mocked<WhatsAppNotificationRepository>;
+  let recipientRepository: jest.Mocked<WhatsAppAdminRecipientRepository>;
   let metaClient: jest.Mocked<WhatsAppMetaClient>;
   let logs: string[];
 
@@ -53,6 +55,7 @@ describe('WhatsAppService', () => {
     'whatsapp.templates.cancelled': 'order_cancelled_v2',
     'whatsapp.templates.returned': 'order_returned',
     'whatsapp.templates.checkoutOtp': 'checkout_otp',
+    'whatsapp.templates.adminNewOrder': 'admin_new_order',
     'whatsapp.testTemplate': 'hello_world',
   };
 
@@ -70,7 +73,7 @@ describe('WhatsAppService', () => {
 
     repository = {
       findById: jest.fn(),
-      findByOrderAndEvent: jest.fn().mockResolvedValue(null),
+      findByOrderEventAndPhone: jest.fn().mockResolvedValue(null),
       createPending: jest.fn().mockImplementation((data) => ({
         id: 'notif-1',
         orderId: data.orderId,
@@ -87,6 +90,19 @@ describe('WhatsAppService', () => {
       findPaginated: jest.fn(),
       isUniqueConstraintError: jest.fn().mockReturnValue(false),
     } as unknown as jest.Mocked<WhatsAppNotificationRepository>;
+
+    recipientRepository = {
+      list: jest.fn().mockResolvedValue([]),
+      listActivePhones: jest
+        .fn()
+        .mockResolvedValue(['923009876543', '923001111111']),
+      findById: jest.fn(),
+      findByPhone: jest.fn().mockResolvedValue(null),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      isUniqueConstraintError: jest.fn().mockReturnValue(false),
+    } as unknown as jest.Mocked<WhatsAppAdminRecipientRepository>;
 
     metaClient = {
       buildTextMessage: jest.fn().mockImplementation((to, body) => ({
@@ -149,6 +165,7 @@ describe('WhatsAppService', () => {
     service = new WhatsAppService(
       { get: (key: string) => config[key] } as unknown as ConfigService,
       repository,
+      recipientRepository,
       metaClient,
     );
   });
@@ -186,6 +203,92 @@ describe('WhatsAppService', () => {
       '11111111-1111-1111-1111-111111111111',
     );
     expect(repository.markSent).toHaveBeenCalledWith('notif-1', 'wamid.test-1');
+  });
+
+  it('sends an admin new-order template to each configured staff phone', async () => {
+    await service.sendAdminNewOrderAlerts(makeOrder());
+
+    expect(repository.createPending).toHaveBeenCalledTimes(2);
+    expect(repository.createPending).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: WhatsAppEventType.ADMIN_NEW_ORDER,
+        phoneNumber: '923009876543',
+        templateName: 'admin_new_order',
+        customerId: null,
+      }),
+    );
+    expect(repository.createPending).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: WhatsAppEventType.ADMIN_NEW_ORDER,
+        phoneNumber: '923001111111',
+        templateName: 'admin_new_order',
+        customerId: null,
+      }),
+    );
+    expect(metaClient.buildTemplateMessage).toHaveBeenNthCalledWith(
+      1,
+      '923009876543',
+      'admin_new_order',
+      'en_US',
+      ['ORD-ABC123', 'Ali Khan', '15,000', 'Leopards'],
+      undefined,
+    );
+    expect(metaClient.buildTemplateMessage).toHaveBeenNthCalledWith(
+      2,
+      '923001111111',
+      'admin_new_order',
+      'en_US',
+      ['ORD-ABC123', 'Ali Khan', '15,000', 'Leopards'],
+      undefined,
+    );
+    expect(metaClient.buildTemplateMessage).not.toHaveBeenCalledWith(
+      '923001234567',
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it('skips admin alerts when no active staff recipients exist', async () => {
+    recipientRepository.listActivePhones.mockResolvedValue([]);
+
+    await service.sendAdminNewOrderAlerts(makeOrder());
+
+    expect(repository.createPending).not.toHaveBeenCalled();
+    expect(metaClient.sendMessage).not.toHaveBeenCalled();
+    expect(logs.join('\n')).toContain('no active admin recipients');
+  });
+
+  it('creates a staff WhatsApp recipient after normalizing the phone', async () => {
+    const now = new Date('2026-09-17T08:00:00.000Z');
+    recipientRepository.create.mockResolvedValue({
+      id: 'rec-1',
+      phoneNumber: '923001234567',
+      label: 'Night shift',
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const result = await service.createAdminRecipient({
+      phoneNumber: '03001234567',
+      label: 'Night shift',
+    });
+
+    expect(recipientRepository.create).toHaveBeenCalledWith({
+      phoneNumber: '923001234567',
+      label: 'Night shift',
+      isActive: undefined,
+    });
+    expect(result.data).toEqual(
+      expect.objectContaining({
+        id: 'rec-1',
+        phoneNumber: '923001234567',
+        label: 'Night shift',
+        isActive: true,
+      }),
+    );
   });
 
   it('sends a checkout authentication OTP without logging the code', async () => {
@@ -297,7 +400,7 @@ describe('WhatsAppService', () => {
   });
 
   it('prevents duplicate notifications when one was already sent', async () => {
-    repository.findByOrderAndEvent.mockResolvedValue({
+    repository.findByOrderEventAndPhone.mockResolvedValue({
       id: 'notif-1',
       status: WhatsAppNotificationStatus.SENT,
       eventType: WhatsAppEventType.ORDER_CONFIRMATION,

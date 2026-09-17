@@ -94,13 +94,14 @@ export class WhatsAppNotificationRepository {
     return { items, total };
   }
 
-  findByOrderAndEvent(
+  findByOrderEventAndPhone(
     orderId: string,
     eventType: WhatsAppEventType,
+    phoneNumber: string,
   ): Promise<WhatsAppNotification | null> {
     return this.prisma.whatsAppNotification.findUnique({
       where: {
-        orderId_eventType: { orderId, eventType },
+        orderId_eventType_phoneNumber: { orderId, eventType, phoneNumber },
       },
     });
   }

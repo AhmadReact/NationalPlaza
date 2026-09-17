@@ -25,6 +25,16 @@ export class WhatsAppOrderListener {
         }`,
       );
     }
+
+    try {
+      await this.whatsAppService.sendAdminNewOrderAlerts(event.order);
+    } catch (error) {
+      this.logger.warn(
+        `Admin new-order WhatsApp dispatch failed for ${event.order.orderNumber}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+    }
   }
 
   @OnEvent(ORDER_STATUS_CHANGED_EVENT)

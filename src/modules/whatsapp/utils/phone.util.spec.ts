@@ -3,6 +3,7 @@ import {
   isValidWhatsAppRecipient,
   maskPhoneNumber,
   normalizePhoneNumber,
+  parseAdminPhoneList,
   phoneLookupVariants,
 } from './phone.util';
 
@@ -77,5 +78,24 @@ describe('maskPhoneNumber', () => {
 describe('formatMaskedWhatsAppPhone', () => {
   it('prefixes the masked number with plus', () => {
     expect(formatMaskedWhatsAppPhone('923001234567')).toBe('+923***4567');
+  });
+});
+
+describe('parseAdminPhoneList', () => {
+  it('normalizes, splits, and dedupes admin numbers', () => {
+    expect(
+      parseAdminPhoneList('03001111111, +92 300 1111111; 923002222222'),
+    ).toEqual(['923001111111', '923002222222']);
+  });
+
+  it('returns an empty list when unset or blank', () => {
+    expect(parseAdminPhoneList(undefined)).toEqual([]);
+    expect(parseAdminPhoneList('  ')).toEqual([]);
+  });
+
+  it('skips invalid entries', () => {
+    expect(parseAdminPhoneList('abc, 123, 03001234567')).toEqual([
+      '923001234567',
+    ]);
   });
 });
