@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsEmail,
   IsEnum,
   IsInt,
   IsOptional,
@@ -37,6 +38,23 @@ export class CreateReviewDto {
 }
 
 export class UpdateReviewDto extends PartialType(CreateReviewDto) {}
+
+export class CreateGuestReviewDto extends CreateReviewDto {
+  @ApiProperty({
+    example: 'guest@example.com',
+    description: 'Checkout email on the guest order',
+  })
+  @IsEmail()
+  @MaxLength(255)
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  email!: string;
+
+  @ApiProperty({ description: 'Product id from a line on the delivered order' })
+  @IsUUID()
+  productId!: string;
+}
 
 export class CreateReviewReplyDto {
   @ApiProperty({ example: 'Thanks for your feedback!' })
@@ -115,8 +133,12 @@ export class QueryAdminReviewsDto extends QueryProductReviewsDto {
 }
 
 export class ReviewAuthorDto {
-  @ApiProperty()
-  id!: string;
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Null for guest reviews that have not been claimed by an account',
+  })
+  id!: string | null;
 
   @ApiProperty()
   firstName!: string;
@@ -127,7 +149,11 @@ export class ReviewAuthorDto {
   @ApiPropertyOptional({ nullable: true })
   avatar!: string | null;
 
-  @ApiProperty({ example: 'CUSTOMER', description: 'Role slug' })
+  @ApiProperty({
+    example: 'CUSTOMER',
+    description:
+      'Role slug. Guest reviews that are not linked to an account use GUEST.',
+  })
   role!: string;
 }
 
@@ -174,8 +200,11 @@ export class ReviewResponseDto {
   @ApiProperty()
   productId!: string;
 
-  @ApiProperty()
-  userId!: string;
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Null until a guest review is claimed by a matching account',
+  })
+  userId!: string | null;
 
   @ApiProperty({ minimum: 1, maximum: 5 })
   rating!: number;

@@ -4,12 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ReviewImage, ReviewStatus } from '../../generated/prisma/client';
+import {
+  OrderStatus,
+  ReviewImage,
+  ReviewStatus,
+} from '../../generated/prisma/client';
 import { ApiResponse } from '../../common/response/api-response.helper';
 import { SupabaseStorageService } from '../../common/storage/supabase-storage.service';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { STAFF_ROLE_SLUGS } from '../auth/rbac/role-permissions';
+import { OrderRepository } from '../orders/repositories/order.repository';
 import {
+  CreateGuestReviewDto,
   CreateReviewDto,
   CreateReviewReplyDto,
   HelpfulVoteResponseDto,
@@ -31,11 +37,30 @@ import {
 
 const MAX_IMAGES_PER_REVIEW = 5;
 
+function splitDisplayName(fullName: string | null | undefined): {
+  firstName: string;
+  lastName: string;
+} {
+  const trimmed = fullName?.trim() ?? '';
+  if (!trimmed) {
+    return { firstName: 'Guest', lastName: '' };
+  }
+  const space = trimmed.indexOf(' ');
+  if (space === -1) {
+    return { firstName: trimmed, lastName: '' };
+  }
+  return {
+    firstName: trimmed.slice(0, space),
+    lastName: trimmed.slice(space + 1).trim(),
+  };
+}
+
 @Injectable()
 export class ReviewsService {
   constructor(
     private readonly reviewRepository: ReviewRepository,
     private readonly supabaseStorage: SupabaseStorageService,
+    private readonly orderRepository: OrderRepository,
   ) {}
 
   async getProductSummary(productId: string) {
@@ -161,6 +186,68 @@ export class ReviewsService {
       this.toReviewResponse(review, user.id),
       'Review created successfully',
     );
+  }
+
+  async createGuest(orderId: string, dto: CreateGuestReviewDto) {
+    const order = await this.orderRepository.findGuestById(orderId);
+    const email = dto.email.trim().toLowerCase();
+    if (
+      !order ||
+      !order.guestEmail ||
+      order.guestEmail.toLowerCase() !== email
+    ) {
+      throw new NotFoundException('Order not found');
+    }
+
+    if (order.status !== OrderStatus.DELIVERED) {
+      throw new BadRequestException(
+        'You can review after the order is delivered',
+      );
+    }
+
+    const onOrder = order.items.some(
+      (item) => item.productId === dto.productId,
+    );
+    if (!onOrder) {
+      throw new BadRequestException('This product is not on the order');
+    }
+
+    await this.requireProduct(dto.productId);
+
+    const existing = await this.reviewRepository.findByProductAndGuestIdentity(
+      dto.productId,
+      email,
+    );
+    if (existing) {
+      throw new BadRequestException('You have already reviewed this product');
+    }
+
+    const review = await this.reviewRepository.create({
+      rating: dto.rating,
+      title: dto.title?.trim() || null,
+      body: dto.body?.trim() || null,
+      status: ReviewStatus.APPROVED,
+      isVerifiedPurchase: true,
+      guestEmail: email,
+      guestDisplayName: order.shippingFullName.trim() || 'Guest',
+      product: { connect: { id: dto.productId } },
+    });
+
+    return ApiResponse.created(
+      this.toReviewResponse(review),
+      'Review created successfully',
+    );
+  }
+
+  async claimGuestReviewsQuietly(userId: string, email: string): Promise<void> {
+    try {
+      await this.reviewRepository.claimGuestReviewsByEmail(
+        userId,
+        email.trim().toLowerCase(),
+      );
+    } catch {
+      // Best-effort: never fail login/register if claim fails
+    }
   }
 
   async update(
@@ -420,7 +507,7 @@ export class ReviewsService {
   }
 
   private assertOwnerOrStaff(
-    ownerUserId: string,
+    ownerUserId: string | null,
     user: AuthenticatedUser,
   ): void {
     if (ownerUserId === user.id || STAFF_ROLE_SLUGS.includes(user.roleSlug)) {
@@ -448,7 +535,7 @@ export class ReviewsService {
       isVerifiedPurchase: review.isVerifiedPurchase,
       helpfulCount: review.helpfulCount,
       viewerHasVotedHelpful,
-      author: this.toAuthor(review.user),
+      author: this.toAuthor(review),
       images: (review.images ?? []).map((image) => this.toImageResponse(image)),
       replies: (review.replies ?? []).map((reply) =>
         this.toReplyResponse(reply),
@@ -458,7 +545,30 @@ export class ReviewsService {
     };
   }
 
-  private toAuthor(user: ReviewAuthor): ReviewAuthorDto {
+  private toAuthor(
+    review: Pick<ReviewWithRelations, 'user' | 'guestDisplayName'>,
+  ): ReviewAuthorDto {
+    if (review.user) {
+      return {
+        id: review.user.id,
+        firstName: review.user.firstName,
+        lastName: review.user.lastName,
+        avatar: review.user.avatar,
+        role: review.user.role.slug,
+      };
+    }
+
+    const { firstName, lastName } = splitDisplayName(review.guestDisplayName);
+    return {
+      id: null,
+      firstName,
+      lastName,
+      avatar: null,
+      role: 'GUEST',
+    };
+  }
+
+  private toReplyAuthor(user: ReviewAuthor): ReviewAuthorDto {
     return {
       id: user.id,
       firstName: user.firstName,
@@ -488,7 +598,7 @@ export class ReviewsService {
     return {
       id: reply.id,
       body: reply.body,
-      author: this.toAuthor(reply.user),
+      author: this.toReplyAuthor(reply.user),
       isStaff: STAFF_ROLE_SLUGS.includes(reply.user.role.slug),
       createdAt: reply.createdAt,
       updatedAt: reply.updatedAt,

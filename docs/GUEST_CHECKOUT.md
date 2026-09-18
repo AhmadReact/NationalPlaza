@@ -27,7 +27,7 @@ Add to Cart (guest)
 
 **No account required.** Saved addresses (`/api/customer/addresses`) are only for logged-in users.
 
-After checkout, guests can open the order from the confirmation email (`GET /api/guest/orders/{id}`) or look it up with order number + email (`POST /api/guest/orders/lookup`). See `docs/ORDER_MANAGEMENT.md`.
+After checkout, guests can open the order from the confirmation email (`GET /api/guest/orders/{id}`) or look it up with order number + email (`POST /api/guest/orders/lookup`). When status is `DELIVERED`, they can review a line item with `POST /api/guest/orders/{id}/reviews`. See `docs/ORDER_MANAGEMENT.md`.
 
 ---
 
@@ -307,6 +307,7 @@ Do **not** force signup before checkout.
 | Place guest order | `POST` | `/api/checkout/guest` | Public |
 | View guest order | `GET` | `/api/guest/orders/:id` | Public |
 | Look up guest order | `POST` | `/api/guest/orders/lookup` | Public |
+| Guest review (delivered order) | `POST` | `/api/guest/orders/:id/reviews` | Public |
 | Delivery methods | `GET` | `/api/delivery-methods` | Public |
 | Validate coupon | `POST` | `/api/coupons/validate` | Public |
 | Guest cart | | `/api/cart/guest/…` | Public |

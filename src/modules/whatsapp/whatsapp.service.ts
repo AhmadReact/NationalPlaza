@@ -472,7 +472,6 @@ export class WhatsAppService {
       templateName,
       parameters: [order.shippingFullName, order.orderNumber],
       forceRetry,
-      includeUrlButton: false,
     });
   }
 

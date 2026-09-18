@@ -164,7 +164,7 @@ Do not wait for Meta. Do not show Meta message IDs to customers.
 
 - `CONFIRMED` → backend sends `order_confirmed` (shipping + total)
 - `RETURNED` → backend sends `order_returned`
-- `DELIVERED` → delivered template
+- `DELIVERED` → delivered template with a **Give a Review** URL button (`/orders/{id}`)
 - `CANCELLED` → cancelled template (not if already `CANCELLED`)
 
 Customer cancel remains:

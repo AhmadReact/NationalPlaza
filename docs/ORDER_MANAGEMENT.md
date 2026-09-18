@@ -246,6 +246,54 @@ Content-Type: application/json
 
 `404` if the pair does not match a guest order (same message whether the number or email is wrong).
 
+### 3. Review a delivered item
+
+Guests can rate a product **only after the order is `DELIVERED`**. No account. Proof is the order id + checkout email (same email as lookup).
+
+They reach this page from:
+
+- Email **View Order**
+- Order lookup (order number + email)
+- WhatsApp delivered message button **Give a Review** (same `/orders/{orderId}` URL)
+
+On `/orders/{orderId}` with no JWT: if `data.status === 'DELIVERED'`, show **Write a review** on each item that still has a `productId`.
+
+```http
+POST /api/guest/orders/{orderId}/reviews
+Content-Type: application/json
+```
+
+```json
+{
+  "email": "guest@example.com",
+  "productId": "44444444-4444-4444-4444-444444444444",
+  "rating": 5,
+  "title": "Great",
+  "body": "Arrived as described"
+}
+```
+
+| Field | Required | Notes |
+|--------|----------|--------|
+| `email` | yes | Checkout email (`guestEmail`). Trimmed / lowercased |
+| `productId` | yes | Must be a line on this order |
+| `rating` | yes | Integer 1–5 |
+| `title` | no | Max 120 |
+| `body` | no | Max 5000 |
+
+| Result | Meaning |
+|--------|---------|
+| `201` | Review created (`isVerifiedPurchase: true`, `author.role: "GUEST"`) |
+| `404` | Missing guest order, or email does not match (same message as lookup) |
+| `400` | Order is not `DELIVERED` — `You can review after the order is delivered` |
+| `400` | Product is not on the order |
+| `400` | Already reviewed this product for this email |
+| `404` | Product no longer exists |
+
+Do **not** call `POST /api/products/{productId}/reviews` without a JWT. Replies, images, and helpful votes stay logged-in.
+
+`author.id` / `userId` are `null` until the guest later signs up or logs in with the same email (reviews are then attached to the account).
+
 ---
 
 ## Admin / staff flows
@@ -438,6 +486,7 @@ sequenceDiagram
 |--------|--------|------|------|
 | Guest order (email) | `GET` | `/api/guest/orders/:id` | Public |
 | Guest lookup | `POST` | `/api/guest/orders/lookup` | Public |
+| Guest review (delivered) | `POST` | `/api/guest/orders/:id/reviews` | Public |
 | My orders | `GET` | `/api/customer/orders` | Customer JWT |
 | My order | `GET` | `/api/customer/orders/:id` | Customer JWT |
 | Cancel mine | `POST` | `/api/customer/orders/:id/cancel` | Customer JWT |

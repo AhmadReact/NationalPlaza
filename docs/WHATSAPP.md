@@ -63,7 +63,14 @@ Business-initiated order alerts **must** use approved **UTILITY** templates. Tem
 
 Create **new** templates if an approved one still has the old wording or a different number of variables. Meta does not let you change approved body text in place.
 
-Category: **Utility**. Add a **View Order** URL button on every **customer** order template except **delivered** (see below). The staff `admin_new_order` template has **no** URL button.
+Category: **Utility**. Add a **Visit website** URL button on every **customer** order template (except checkout OTP). The staff `admin_new_order` template has **no** URL button.
+
+Button labels:
+
+| Template | Button text |
+|---|---|
+| Placed, confirmed, shipped, cancelled, returned | `View Order` |
+| Delivered | `Give a Review` |
 
 Meta body-variable rules (this is why submit fails if ignored):
 
@@ -81,9 +88,9 @@ Meta body-variable rules (this is why submit fails if ignored):
 | Cancelled | `WHATSAPP_CANCELLED_TEMPLATE` | `order_cancelled_v2` | 2 |
 | Returned | `WHATSAPP_RETURNED_TEMPLATE` | `order_returned` | 2 |
 
-Every **customer** order template except **delivered** and checkout OTP must also include a **Visit website** button:
+Every **customer** order template except checkout OTP must also include a **Visit website** button:
 
-- Button text: `View Order`
+- Button text: `View Order` on all templates except delivered. Delivered uses **`Give a Review`**.
 - URL type: **Dynamic**
 - Website URL (type this only): `https://nationaleshop.com/orders/`
 - Leave Meta’s own `{{1}}` suffix in place — **do not type `{{1}}` yourself**
@@ -98,9 +105,9 @@ After a correct template, a click must open:
 
 `https://nationaleshop.com/orders/<order-uuid>`
 
-The backend sends only the order UUID as the button suffix. That button `{{1}}` is separate from body `{{1}}` (customer name). Meta requires **https**. Guest and logged-in customers both open `/orders/{id}` (same as the email View Order link).
+The backend sends only the order UUID as the button suffix. That button `{{1}}` is separate from body `{{1}}` (customer name). Meta requires **https**. Guest and logged-in customers both open `/orders/{id}` (same as the email View Order link). On a **delivered** order that page is where they write a review.
 
-You cannot edit an approved URL. Create new templates with the path-only URL, then point the env names at the new templates.
+You cannot edit an approved URL or button label. Create new templates, then point the env names at the new templates.
 
 ### `order_placed` — `WHATSAPP_ORDER_CONFIRMATION_TEMPLATE`
 
@@ -132,11 +139,17 @@ Body only. Do **not** add a Visit website / View Order button (the storefront or
 | `{{3}}` | Order total (formatted, e.g. `15,000`) |
 | `{{4}}` | Delivery method name (`LCS`, `A TO Z Cargo`, …) |
 
-```
-New order #{{1}} from {{2}}.
+Paste this body into WhatsApp Manager. Meta rejects short copy with 4 variables, and it rejects a body that starts or ends on a variable (`Delivery: {{4}}.` still counts as ending on `{{4}}`).
 
-Total: {{3}}
-Delivery: {{4}}.
+```
+A new order has been placed on National Electronics.
+
+Order number: {{1}}
+Customer: {{2}}
+Total amount: {{3}}
+Delivery method: {{4}}
+
+Please confirm this order in the admin panel.
 ```
 
 Staff numbers are managed in admin:
@@ -205,9 +218,9 @@ Do not add tracking as a fifth **body** variable. The **View Order** URL button 
 
 ### `order_delivered` — `WHATSAPP_DELIVERED_TEMPLATE`
 
-Body only. Do **not** add a Visit website / View Order button.
+Must include a **Visit website** button. Label it **`Give a Review`**. Same dynamic URL as View Order (`https://nationaleshop.com/orders/` + order UUID). The storefront order page already shows **Write a review** when status is `DELIVERED`.
 
-Meta does not let you remove a button from an approved template. Create a **new** delivered template with no buttons, wait for approval, then point `WHATSAPP_DELIVERED_TEMPLATE` at that name. The backend does not send a URL-button parameter for this event.
+The backend sends the order UUID as the button suffix, same as View Order on the other templates.
 
 | Var | Value |
 |---|---|
@@ -412,7 +425,7 @@ Existing statuses: `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, `CANCELLED`, 
 | Order created (`PENDING`) | `order_placed` (customer) **and** `admin_new_order` (staff phones) |
 | → `CONFIRMED` | `order_confirmed` (includes shipping + total) |
 | → `SHIPPED` | `order_shipped` |
-| → `DELIVERED` | `order_delivered` |
+| → `DELIVERED` | `order_delivered` (`Give a Review` button) |
 | → `CANCELLED` | `order_cancelled_v2` |
 | → `RETURNED` | `order_returned` |
 

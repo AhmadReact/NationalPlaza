@@ -210,19 +210,19 @@ model RefreshToken {
 }
 
 model Category {
-  id          String  @id @default(uuid()) @db.Uuid
-  name        String
-  slug        String  @unique
-  description String?
-  image       String?
+  id            String  @id @default(uuid()) @db.Uuid
+  name          String
+  slug          String  @unique
+  description   String?
+  image         String?
   isActive      Boolean @default(true) @map("is_active")
   sortOrder     Int     @default(0) @map("sort_order")
   showOnHome    Boolean @default(false) @map("show_on_home")
   homeSortOrder Int     @default(0) @map("home_sort_order")
 
-  parentId String? @map("parent_id") @db.Uuid
-  parent   Category? @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
-  children     Category[] @relation("CategoryHierarchy")
+  parentId     String?             @map("parent_id") @db.Uuid
+  parent       Category?           @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children     Category[]          @relation("CategoryHierarchy")
   products     Product[]
   attributes   CategoryAttribute[]
   banners      Banner[]
@@ -281,8 +281,8 @@ model Product {
   brandId    String @map("brand_id") @db.Uuid
   categoryId String @map("category_id") @db.Uuid
 
-  brand               Brand                  @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  category            Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand               Brand                   @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  category            Category                @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images              ProductImage[]
   specifications      ProductSpecification[]
   attributeValues     ProductAttributeValue[]
@@ -779,7 +779,10 @@ model CouponRedemption {
 model ProductReview {
   id                 String       @id @default(uuid()) @db.Uuid
   productId          String       @map("product_id") @db.Uuid
-  userId             String       @map("user_id") @db.Uuid
+  /// Set for account reviews; null for guest reviews until claimed on signup/login
+  userId             String?      @map("user_id") @db.Uuid
+  guestEmail         String?      @map("guest_email")
+  guestDisplayName   String?      @map("guest_display_name")
   rating             Int
   title              String?
   body               String?
@@ -788,7 +791,7 @@ model ProductReview {
   helpfulCount       Int          @default(0) @map("helpful_count")
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   images       ReviewImage[]
   replies      ReviewReply[]
@@ -799,8 +802,10 @@ model ProductReview {
   deletedAt DateTime? @map("deleted_at")
 
   @@unique([productId, userId])
+  @@unique([productId, guestEmail])
   @@index([productId])
   @@index([userId])
+  @@index([guestEmail])
   @@index([status])
   @@index([rating])
   @@index([helpfulCount])
@@ -1186,10 +1191,10 @@ model WhatsAppNotification {
 /// Staff WhatsApp numbers for new-order alerts. RLS enabled with no client
 /// policies — Data API cannot read this table. NestJS/Prisma still has full access.
 model WhatsAppAdminRecipient {
-  id          String   @id @default(uuid()) @db.Uuid
-  phoneNumber String   @unique @map("phone_number")
+  id          String  @id @default(uuid()) @db.Uuid
+  phoneNumber String  @unique @map("phone_number")
   label       String?
-  isActive    Boolean  @default(true) @map("is_active")
+  isActive    Boolean @default(true) @map("is_active")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

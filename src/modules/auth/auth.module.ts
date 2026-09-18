@@ -7,6 +7,7 @@ import type { StringValue } from 'ms';
 import { UsersModule } from '../users/users.module';
 import { RolesModule } from '../roles/roles.module';
 import { CartModule } from '../cart/cart.module';
+import { ReviewsModule } from '../reviews/reviews.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -21,6 +22,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     UsersModule,
     RolesModule,
     CartModule,
+    ReviewsModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],

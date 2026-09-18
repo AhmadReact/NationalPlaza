@@ -339,7 +339,7 @@ describe('WhatsAppService', () => {
       'order_delivered',
       'en_US',
       ['Ali Khan', 'ORD-ABC123'],
-      undefined,
+      '11111111-1111-1111-1111-111111111111',
     );
 
     await service.sendOrderStatusUpdate(

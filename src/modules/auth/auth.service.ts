@@ -12,6 +12,7 @@ import { ApiResponse } from '../../common/response/api-response.helper';
 import { User, UserStatus } from '../../generated/prisma/client';
 import { MailService } from '../mail/mail.service';
 import { CartService } from '../cart/cart.service';
+import { ReviewsService } from '../reviews/reviews.service';
 import { RoleRepository } from '../roles/repositories/role.repository';
 import {
   UserRepository,
@@ -37,6 +38,7 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly mailService: MailService,
     private readonly cartService: CartService,
+    private readonly reviewsService: ReviewsService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -79,6 +81,7 @@ export class AuthService {
 
     const tokens = await this.issueTokens(user);
     await this.cartService.mergeGuestCartQuietly(user.id, dto.guestToken);
+    await this.reviewsService.claimGuestReviewsQuietly(user.id, user.email);
 
     return ApiResponse.created(
       this.toAuthResponse(user, tokens),
@@ -101,6 +104,7 @@ export class AuthService {
 
     const tokens = await this.issueTokens(user);
     await this.cartService.mergeGuestCartQuietly(user.id, dto.guestToken);
+    await this.reviewsService.claimGuestReviewsQuietly(user.id, user.email);
 
     return ApiResponse.success(
       this.toAuthResponse(user, tokens),

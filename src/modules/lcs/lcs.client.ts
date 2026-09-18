@@ -1,9 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  LcsCitiesApiResponse,
-  LcsTariffApiResponse,
-} from './lcs.types';
+import { LcsCitiesApiResponse, LcsTariffApiResponse } from './lcs.types';
 
 @Injectable()
 export class LcsClient {
