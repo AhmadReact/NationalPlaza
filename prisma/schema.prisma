@@ -721,6 +721,7 @@ model Order {
   trackingUrl    String? @map("tracking_url")
 
   items                 OrderItem[]
+  reviews               ProductReview[]
   redemptions           CouponRedemption[]
   whatsappNotifications WhatsAppNotification[]
   emailNotifications    EmailNotification[]
@@ -781,6 +782,8 @@ model ProductReview {
   productId          String       @map("product_id") @db.Uuid
   /// Set for account reviews; null for guest reviews until claimed on signup/login
   userId             String?      @map("user_id") @db.Uuid
+  /// Delivered order this review belongs to. One review per product per order.
+  orderId            String?      @map("order_id") @db.Uuid
   guestEmail         String?      @map("guest_email")
   guestDisplayName   String?      @map("guest_display_name")
   rating             Int
@@ -792,6 +795,7 @@ model ProductReview {
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   user    User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
   images       ReviewImage[]
   replies      ReviewReply[]
@@ -801,10 +805,10 @@ model ProductReview {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  @@unique([productId, userId])
-  @@unique([productId, guestEmail])
+  @@unique([orderId, productId])
   @@index([productId])
   @@index([userId])
+  @@index([orderId])
   @@index([guestEmail])
   @@index([status])
   @@index([rating])

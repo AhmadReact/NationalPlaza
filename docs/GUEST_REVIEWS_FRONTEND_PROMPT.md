@@ -1,16 +1,21 @@
-# Frontend prompt: guest reviews after delivery
+# Frontend prompt: reviews after delivery (guest + logged-in)
 
-Copy this whole file into the frontend agent. Match existing storefront UI, auth, and API client. Related backend docs: `docs/ORDER_MANAGEMENT.md`, `docs/GUEST_CHECKOUT.md`, `docs/WHATSAPP.md`.
+Copy this whole file into the frontend agent. Match existing storefront UI, auth, and API client. Related: `docs/ORDER_MANAGEMENT.md`, `docs/GUEST_CHECKOUT.md`, `docs/WHATSAPP.md`.
 
 ---
 
 ## Goal
 
-A **guest who received their order** can rate the products they bought — **without signing up**.
+**Nobody can review a product unless they received it.** They may review **once per delivered order** that contains the product.
 
-Show **Write a review** on the **order detail page** after status is `DELIVERED`. Do **not** put a write-review form on the product page for logged-out visitors.
+Example: they buy and receive the same phone three times (three delivered orders) → **three** reviews. Qty `3` on a **single** order still counts as **one** review for that product on that order.
 
-WhatsApp (Meta) already sends a **Give a Review** button on the delivered message. That button opens the same order URL. The Next.js app does not talk to WhatsApp.
+- Guest: each delivered **guest** order containing the product.
+- Logged-in: each delivered **customer** order (`userId` = this account) containing the product.
+
+Show **Write a review** on the **order detail page** after `status === "DELIVERED"`. Do **not** put a write-review form on the product page for people who have not received that product.
+
+WhatsApp **Give a Review** opens `/orders/{orderId}`. Next.js does not talk to WhatsApp.
 
 ---
 
@@ -18,90 +23,71 @@ WhatsApp (Meta) already sends a **Give a Review** button on the delivered messag
 
 - Base URL: `{API_HOST}/api`
 - Envelope: `{ success, message, data, errors, meta }`
-- Do **not** invent endpoints.
-- Do **not** call Meta / WhatsApp / Resend from Next.js.
-- Do **not** put WhatsApp or email secrets in `NEXT_PUBLIC_*`.
-- Guests: **no** `Authorization` header on guest order/review APIs.
-- Logged-in customers keep `POST /api/products/{productId}/reviews` (JWT). Guests must **not** use that route.
-- Guests cannot upload review images, reply, or mark helpful. Those stay logged-in.
-- One review per product per guest email. After success, hide the button for that item.
+- Do **not** invent endpoints. Do **not** call Meta / WhatsApp / Resend from Next.js.
+- Guests: **no** `Authorization` on guest order/review APIs.
+- Logged-in: `POST /api/products/{productId}/reviews` + Bearer token. Body **must** include `orderId` (this delivered order). **No** `email` field. Guests must **not** use this route.
+- Purchase required: `400` `You can review after the order is delivered` if that order is not delivered.
+- **One review per product per delivered order** (not once for life). A later delivered order of the same product can be reviewed again.
+- After success, hide the button **for this order’s item**. Other delivered orders of the same product still get a button.
 
 ---
 
-## Where the button goes (this is the whole UI job)
+## Where the button goes
 
-**Only here:** storefront order page
+**Primary place:** storefront order page `/orders/{orderId}`
 
-```
-/orders/{orderId}
-```
+`{orderId}` is the order **UUID** (email View Order and WhatsApp Give a Review).
 
-`{orderId}` is the order **UUID** (same as email View Order and WhatsApp Give a Review).
-
-Customers reach this page from:
+They reach it from:
 
 1. Email **View Order**
-2. Track-order lookup (order number + checkout email)
-3. WhatsApp delivered message → **Give a Review** (opens `/orders/{orderId}`)
+2. Track-order lookup (order number + email)
+3. WhatsApp delivered → **Give a Review**
+4. Logged-in **My orders** → order detail
 
 **When to show Write a review**
 
 | Condition | Show button? |
 |-----------|----------------|
-| No customer JWT (guest) | Required path |
-| `GET /api/guest/orders/{id}` succeeded | Yes |
 | `data.status === "DELIVERED"` | Yes |
-| Line item `productId` is a real UUID (not empty) | Yes — **one button per item** |
+| Line `productId` is a real UUID (not `""`) | Yes — **one per item** |
 | Pending / confirmed / shipped / cancelled / returned | No |
-| Product page while logged out | **No write form** |
-| Guest already reviewed that product (`400` already reviewed) | Hide / show “Reviewed” |
+| Product page, logged out | **No write form** |
+| Product page, logged in, no delivered purchase of this product | **No write form** |
+| Already reviewed **this order** (`400` … for this order) | Hide / “Reviewed” on this order only |
 
-Put the control **on each product row** of the order (next to name / qty / price), not in the page header only.
+Put the control on **each product row**, not only in the header.
 
-Optional: if the URL has `#review`, scroll to the items list.
+Optional: `#review` in the URL → scroll to items.
 
 ---
 
-## Load the order page (already required for email)
+## Load `/orders/{orderId}`
 
-```
-/orders/{orderId}
-```
-
-1. If customer JWT exists → `GET /api/customer/orders/{id}`
+1. Customer JWT → `GET /api/customer/orders/{id}`
 2. Else → `GET /api/guest/orders/{id}` (public)
-3. Guest `404` → this may be a logged-in customer’s order. Send them to login and return to `/orders/{orderId}`
+3. Guest `404` → maybe a customer order; send to login, return to `/orders/{orderId}`
 4. After login, customer `404` → not found
 
-```http
-GET /api/guest/orders/{id}
-```
+Hide cancel and invoice on the guest page.
 
-No auth. Use `data.guestEmail` as the email you will POST with the review (do not make them re-type it unless lookup did not load the order).
-
-Hide cancel and invoice on the guest page (those need a customer JWT).
-
-Lookup (if you already have it):
+Lookup:
 
 ```http
 POST /api/guest/orders/lookup
-Content-Type: application/json
-
 { "orderNumber": "ORD-M5K2N1-A9X2", "email": "guest@example.com" }
 ```
 
-Same `data` shape. After lookup, if `status === "DELIVERED"`, show review on items. Use the lookup `email` (or `data.guestEmail`) on submit.
-
 ---
 
-## Guest submit review
+## Guest submit
 
 ```http
 POST /api/guest/orders/{orderId}/reviews
 Content-Type: application/json
 ```
 
-`{orderId}` = the UUID in the URL (`data.id`), **not** `orderNumber`.
+`{orderId}` = UUID (`data.id`), not `orderNumber`. Use `data.guestEmail` (do not re-type unless they came from lookup).
 
 ```json
 {
@@ -113,61 +99,107 @@ Content-Type: application/json
 }
 ```
 
-| Field | Required | Notes |
-|--------|----------|--------|
-| `email` | yes | Checkout email. Use `data.guestEmail`. Backend lowercases it |
-| `productId` | yes | That line’s `productId` |
-| `rating` | yes | Integer 1–5 |
-| `title` | no | Max 120 |
-| `body` | no | Max 5000 |
+| Field | Required |
+|--------|----------|
+| `email` | yes — checkout email |
+| `productId` | yes — that line |
+| `rating` | yes — 1–5 |
+| `title` | no — max 120 |
+| `body` | no — max 5000 |
 
-**UI:** star rating required; title/body optional. Disable submit while in flight. On success, toast and mark that line as reviewed (local state is enough).
-
-| HTTP | `message` / meaning | UI |
-|------|---------------------|----|
-| `201` | Review created | Hide button for that `productId`. `data.isVerifiedPurchase === true`, `data.author.role === "GUEST"`, `data.userId === null` |
-| `404` | Order not found **or** email does not match | Generic not found / cannot review. Do not say “wrong email” |
-| `400` | You can review after the order is delivered | Hide review UI; order is not delivered |
-| `400` | This product is not on the order | Hide button on that row |
-| `400` | You have already reviewed this product | Show “Reviewed” |
-| `404` | Product not found | Hide button (catalog product gone) |
-| `400` | `{id}` not a UUID | Invalid link |
+| HTTP | Meaning | UI |
+|------|---------|-----|
+| `201` | Created (`isVerifiedPurchase: true`, `author.role: "GUEST"`, `userId: null`) | Hide button |
+| `404` | Missing order or email mismatch | Generic not found (do not say “wrong email”) |
+| `400` | You can review after the order is delivered | Hide review UI |
+| `400` | This product is not on the order | Hide that row’s button |
+| `400` | You have already reviewed this product for this order | “Reviewed” on this order |
 
 Do **not** call `POST /api/products/{productId}/reviews` without a JWT.
 
 ---
 
-## Product page (read only for guests)
+## Logged-in submit (one review per delivered order)
 
-Keep listing reviews as you already do:
+On `/orders/{id}` **with JWT**, if `status === "DELIVERED"`:
+
+```http
+POST /api/products/{productId}/reviews
+Authorization: Bearer <customer_token>
+Content-Type: application/json
+```
+
+```json
+{
+  "orderId": "11111111-1111-1111-1111-111111111111",
+  "rating": 5,
+  "title": "Great",
+  "body": "Arrived as described"
+}
+```
+
+`orderId` is **required** (`data.id` of this order). No `email`. Do **not** use the guest endpoint while logged in.
+
+| HTTP | Meaning | UI |
+|------|---------|-----|
+| `201` | Created (`isVerifiedPurchase: true`, `orderId` set) | Hide button on **this** order |
+| `404` | Order not found or not theirs | Not found |
+| `400` | You can review after the order is delivered | Hide review UI |
+| `400` | This product is not on the order | Hide that row |
+| `400` | You have already reviewed this product for this order | “Reviewed” on this order |
+| `401` | Missing/expired JWT | Login |
+
+Optional after create (logged-in only):
+
+```http
+POST /api/reviews/{reviewId}/images
+```
+
+`multipart` field `images`, max 5.
+
+My reviews: `GET /api/customer/reviews`. Update/delete: `PATCH` / `DELETE /api/reviews/{id}`.
+
+Guest checkout orders **never** appear in `GET /api/customer/orders`.
+
+If a guest later signs up / logs in with the **same email**, the backend attaches those guest reviews. No extra FE call.
+
+---
+
+## Product page
+
+List stays public:
 
 ```http
 GET /api/products/{productId}/reviews
 GET /api/products/{productId}/reviews/summary
 ```
 
-Public. Guest-written reviews appear here after create.
+**Write a review on the PDP**
 
-Author shape (update your type — `id` and `userId` are now nullable):
+- Logged out: no form (or “Review this after your order is delivered”).
+- Logged in: **only show Write a review on the delivered order page** (recommended). If you add it on the PDP, you must send `orderId` of a delivered order that contains this product and is not already reviewed (`GET /api/customer/orders?status=DELIVERED` + `GET /api/customer/reviews`).
+
+Author types (`id` / `userId` nullable):
 
 ```ts
 type ReviewAuthor = {
-  id: string | null; // null for unclaimed guest reviews
+  id: string | null;
   firstName: string;
   lastName: string;
   avatar: string | null;
-  role: string; // "GUEST" | "CUSTOMER" | staff slugs
+  role: string; // "GUEST" | "CUSTOMER" | staff
 };
 
 type Review = {
   id: string;
   productId: string;
   userId: string | null;
+  orderId: string | null;
   rating: number;
   title: string | null;
   body: string | null;
   status: "PENDING" | "APPROVED" | "HIDDEN" | "REJECTED";
-  isVerifiedPurchase: boolean; // true for these guest reviews
+  isVerifiedPurchase: boolean;
   helpfulCount: number;
   viewerHasVotedHelpful: boolean;
   author: ReviewAuthor;
@@ -178,87 +210,52 @@ type Review = {
 };
 ```
 
-Display `author.firstName` + `author.lastName`. If `author.role === "GUEST"` and no last name, first name alone is fine. Show verified-purchase badge when `isVerifiedPurchase`. Do **not** crash if `author.id` or `userId` is `null`. Do **not** show the guest email.
-
-On the PDP, logged-out users: **no** “Write a review” CTA (or the CTA goes to login / “review from your delivered order”). Logged-in users may still write via `POST /api/products/{productId}/reviews`.
+Show verified-purchase badge when `isVerifiedPurchase`. Do not crash on `author.id` / `userId` null. Do not show guest email.
 
 ---
 
-## Logged-in customers (do not break)
+## WhatsApp
 
-- Order page with JWT: `GET /api/customer/orders/{id}`
-- Optional extra: if `status === "DELIVERED"`, you may show Write a review per item and submit `POST /api/products/{productId}/reviews` with `{ rating, title?, body? }` and the Bearer token (no `email` field).
-- Guest checkout orders **never** appear in `GET /api/customer/orders`.
+Backend sends delivered template with **Give a Review** → `{FRONTEND_URL}/orders/{orderId}`.
 
-If a guest later signs up / logs in with the **same email**, the backend attaches their guest reviews to the account. No extra frontend call.
-
----
-
-## WhatsApp — frontend does nothing to send
-
-When staff marks an order `DELIVERED`, the backend sends the delivered WhatsApp template. Meta shows a button labeled **Give a Review**. The URL is:
-
-```
-{FRONTEND_URL}/orders/{orderId}
-```
-
-Storefront work:
-
-- `/orders/{orderId}` must work **without login** for guest orders (you already did this for email).
-- If `status === "DELIVERED"`, show Write a review on each item.
-- Do not add a WhatsApp button in the Next.js UI for this.
-- Do not change admin status APIs. `PATCH /api/orders/{id}/status` with `"status": "DELIVERED"` is unchanged.
+- Guest, no session: `GET /api/guest/orders/{id}` then guest review POST.
+- Logged in: `GET /api/customer/orders/{id}` then `POST /api/products/{productId}/reviews`.
+- Do not add a WhatsApp button in Next.js. Do not change `PATCH /api/orders/{id}/status`.
 
 ---
 
-## Order line item
-
-`data.items[]` already includes:
+## Derive canReview (no API field)
 
 ```ts
-{
-  productId: string; // may be "" if the catalog product was deleted
-  productName: string;
-  sku: string;
-  quantity: number;
-  unitPrice: number;
-  lineTotal: number;
-}
-```
-
-There is **no** `canReview` field. Derive it:
-
-```ts
-const canReviewGuest =
-  !isLoggedIn &&
+const canReview =
   order.status === "DELIVERED" &&
   Boolean(item.productId);
 ```
 
-After a `201` or `400` already-reviewed, treat that `productId` as reviewed in component state.
+Then pick the POST from `isLoggedIn`. After `201` or already-reviewed-for-this-order, mark that **orderId + productId** reviewed in component state (not productId alone — they may review the same product on a later order).
 
 ---
 
 ## Suggested UX
 
-1. Guest opens `/orders/{uuid}` from WhatsApp **Give a Review** or email.
-2. Page loads guest order.
-3. Banner if delivered: “Your order was delivered. Rate the products below.”
-4. Each item: stars + optional title/body, or a “Write a review” that opens a small modal/drawer.
-5. Submit → success → “Thanks for your review” on that row.
-6. Reviews show on the product page for everyone.
+1. Open `/orders/{uuid}` from WhatsApp / email / My orders.
+2. If delivered: “Your order was delivered. Rate the products below.”
+3. Each item: stars + optional title/body, or a modal.
+4. Guest POST guest endpoint; logged-in POST product reviews with JWT.
+5. Success → “Thanks for your review” on that row.
+6. Review appears on the product page.
 
-Keep the form short. Do not require signup.
+Keep the form short. Do not require signup for guests.
 
 ---
 
 ## Out of scope
 
-- Admin review moderation UI (already `REVIEWS` permission + `/api/reviews`)
+- Admin moderation (`REVIEWS` + `/api/reviews`)
 - Guest image upload, replies, helpful votes
-- Sending WhatsApp or email from the frontend
+- Sending WhatsApp/email from the frontend
 - Reviewing before `DELIVERED`
-- Writing a review from the PDP while logged out
+- Open write-review on the PDP for anyone who did not receive the product
 
 ---
 
@@ -266,10 +263,11 @@ Keep the form short. Do not require signup.
 
 | Action | Method | Path | Auth |
 |--------|--------|------|------|
-| Guest order (email / WhatsApp link) | `GET` | `/api/guest/orders/:id` | Public |
+| Guest order | `GET` | `/api/guest/orders/:id` | Public |
 | Guest lookup | `POST` | `/api/guest/orders/lookup` | Public |
 | Guest review | `POST` | `/api/guest/orders/:id/reviews` | Public |
+| My order | `GET` | `/api/customer/orders/:id` | Customer JWT |
+| Logged-in review | `POST` | `/api/products/:productId/reviews` | Customer JWT — **`orderId` required; one review per product per delivered order** |
 | List product reviews | `GET` | `/api/products/:productId/reviews` | Public |
-| Logged-in write review | `POST` | `/api/products/:productId/reviews` | Customer JWT |
 
-That is the full frontend job: `/orders/{orderId}` works logged out, shows **Write a review** only when `DELIVERED`, posts the guest review endpoint with `guestEmail` + line `productId`, and product-page review cards tolerate `userId` / `author.id` null and `author.role === "GUEST"`.
+That is the full frontend job: `/orders/{orderId}` shows **Write a review** only when `DELIVERED`; guests POST the guest endpoint; logged-in customers POST `/api/products/{id}/reviews` with `{ orderId, rating, ... }`; they can review the same product again on a later delivered order.

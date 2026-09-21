@@ -87,6 +87,7 @@ function makeGuestReview(): ReviewWithRelations {
     userId: null,
     guestEmail: 'guest@example.com',
     guestDisplayName: 'Jane Doe',
+    orderId: ORDER_ID,
     rating: 5,
     title: 'Great',
     body: 'Arrived as described',
@@ -102,13 +103,185 @@ function makeGuestReview(): ReviewWithRelations {
   };
 }
 
+const USER_ID = '77777777-7777-7777-7777-777777777777';
+
+function makeAuthUser() {
+  return {
+    id: USER_ID,
+    email: 'jane@example.com',
+    roleId: 'role-customer',
+    roleSlug: 'CUSTOMER',
+    permissions: [],
+    isEmailVerified: true,
+  };
+}
+
+function makeUserReview(): ReviewWithRelations {
+  const now = new Date('2026-09-21T12:00:00.000Z');
+  return {
+    id: REVIEW_ID,
+    productId: PRODUCT_ID,
+    userId: USER_ID,
+    orderId: ORDER_ID,
+    guestEmail: null,
+    guestDisplayName: null,
+    rating: 5,
+    title: 'Great',
+    body: 'Arrived as described',
+    status: ReviewStatus.APPROVED,
+    isVerifiedPurchase: true,
+    helpfulCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+    user: {
+      id: USER_ID,
+      firstName: 'Jane',
+      lastName: 'Doe',
+      avatar: null,
+      role: { slug: 'CUSTOMER' },
+    },
+    images: [],
+    replies: [],
+  };
+}
+
+describe('ReviewsService.create', () => {
+  let service: ReviewsService;
+  let reviewRepository: jest.Mocked<
+    Pick<
+      ReviewRepository,
+      'productExists' | 'findByOrderAndProduct' | 'create'
+    >
+  >;
+  let orderRepository: jest.Mocked<Pick<OrderRepository, 'findByIdForUser'>>;
+
+  beforeEach(() => {
+    reviewRepository = {
+      productExists: jest.fn(),
+      findByOrderAndProduct: jest.fn(),
+      create: jest.fn(),
+    };
+    orderRepository = {
+      findByIdForUser: jest.fn(),
+    };
+    service = new ReviewsService(
+      reviewRepository as unknown as ReviewRepository,
+      {} as SupabaseStorageService,
+      orderRepository as unknown as OrderRepository,
+    );
+  });
+
+  it('creates a verified-purchase review for a delivered customer order', async () => {
+    const review = makeUserReview();
+    orderRepository.findByIdForUser.mockResolvedValue(
+      makeGuestOrder({ userId: USER_ID, guestEmail: null }),
+    );
+    reviewRepository.productExists.mockResolvedValue(true);
+    reviewRepository.findByOrderAndProduct.mockResolvedValue(null);
+    reviewRepository.create.mockResolvedValue(review);
+
+    const result = await service.create(PRODUCT_ID, makeAuthUser(), {
+      orderId: ORDER_ID,
+      rating: 5,
+      title: 'Great',
+      body: 'Arrived as described',
+    });
+
+    expect(orderRepository.findByIdForUser).toHaveBeenCalledWith(
+      ORDER_ID,
+      USER_ID,
+    );
+    expect(reviewRepository.create).toHaveBeenCalledWith({
+      rating: 5,
+      title: 'Great',
+      body: 'Arrived as described',
+      status: ReviewStatus.APPROVED,
+      isVerifiedPurchase: true,
+      product: { connect: { id: PRODUCT_ID } },
+      user: { connect: { id: USER_ID } },
+      order: { connect: { id: ORDER_ID } },
+    });
+    expect(result.data?.isVerifiedPurchase).toBe(true);
+    expect(result.data?.userId).toBe(USER_ID);
+    expect(result.data?.orderId).toBe(ORDER_ID);
+  });
+
+  it('404s when the order is missing or belongs to another customer', async () => {
+    reviewRepository.productExists.mockResolvedValue(true);
+    orderRepository.findByIdForUser.mockResolvedValue(null);
+
+    await expect(
+      service.create(PRODUCT_ID, makeAuthUser(), {
+        orderId: ORDER_ID,
+        rating: 5,
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(reviewRepository.create).not.toHaveBeenCalled();
+  });
+
+  it('400s when the customer order is not delivered', async () => {
+    reviewRepository.productExists.mockResolvedValue(true);
+    orderRepository.findByIdForUser.mockResolvedValue(
+      makeGuestOrder({
+        userId: USER_ID,
+        guestEmail: null,
+        status: OrderStatus.SHIPPED,
+      }),
+    );
+
+    await expect(
+      service.create(PRODUCT_ID, makeAuthUser(), {
+        orderId: ORDER_ID,
+        rating: 5,
+      }),
+    ).rejects.toMatchObject({
+      message: 'You can review after the order is delivered',
+    });
+    expect(reviewRepository.create).not.toHaveBeenCalled();
+  });
+
+  it('400s when the product is not on the customer order', async () => {
+    reviewRepository.productExists.mockResolvedValue(true);
+    orderRepository.findByIdForUser.mockResolvedValue(
+      makeGuestOrder({ userId: USER_ID, guestEmail: null }),
+    );
+
+    await expect(
+      service.create('66666666-6666-6666-6666-666666666666', makeAuthUser(), {
+        orderId: ORDER_ID,
+        rating: 5,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(reviewRepository.create).not.toHaveBeenCalled();
+  });
+
+  it('400s when this delivered order was already reviewed for the product', async () => {
+    reviewRepository.productExists.mockResolvedValue(true);
+    orderRepository.findByIdForUser.mockResolvedValue(
+      makeGuestOrder({ userId: USER_ID, guestEmail: null }),
+    );
+    reviewRepository.findByOrderAndProduct.mockResolvedValue(makeUserReview());
+
+    await expect(
+      service.create(PRODUCT_ID, makeAuthUser(), {
+        orderId: ORDER_ID,
+        rating: 5,
+      }),
+    ).rejects.toMatchObject({
+      message: 'You have already reviewed this product for this order',
+    });
+    expect(reviewRepository.create).not.toHaveBeenCalled();
+  });
+});
+
 describe('ReviewsService.createGuest', () => {
   let service: ReviewsService;
   let reviewRepository: jest.Mocked<
     Pick<
       ReviewRepository,
       | 'productExists'
-      | 'findByProductAndGuestIdentity'
+      | 'findByOrderAndProduct'
       | 'create'
       | 'claimGuestReviewsByEmail'
     >
@@ -118,7 +291,7 @@ describe('ReviewsService.createGuest', () => {
   beforeEach(() => {
     reviewRepository = {
       productExists: jest.fn(),
-      findByProductAndGuestIdentity: jest.fn(),
+      findByOrderAndProduct: jest.fn(),
       create: jest.fn(),
       claimGuestReviewsByEmail: jest.fn(),
     };
@@ -137,7 +310,7 @@ describe('ReviewsService.createGuest', () => {
     const review = makeGuestReview();
     orderRepository.findGuestById.mockResolvedValue(order);
     reviewRepository.productExists.mockResolvedValue(true);
-    reviewRepository.findByProductAndGuestIdentity.mockResolvedValue(null);
+    reviewRepository.findByOrderAndProduct.mockResolvedValue(null);
     reviewRepository.create.mockResolvedValue(review);
 
     const result = await service.createGuest(ORDER_ID, {
@@ -157,6 +330,7 @@ describe('ReviewsService.createGuest', () => {
       guestEmail: 'guest@example.com',
       guestDisplayName: 'Jane Doe',
       product: { connect: { id: PRODUCT_ID } },
+      order: { connect: { id: ORDER_ID } },
     });
     expect(result.success).toBe(true);
     expect(result.data?.isVerifiedPurchase).toBe(true);
@@ -221,12 +395,10 @@ describe('ReviewsService.createGuest', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('400s when the guest already reviewed the product', async () => {
+  it('400s when this delivered order was already reviewed for the product', async () => {
     orderRepository.findGuestById.mockResolvedValue(makeGuestOrder());
     reviewRepository.productExists.mockResolvedValue(true);
-    reviewRepository.findByProductAndGuestIdentity.mockResolvedValue(
-      makeGuestReview(),
-    );
+    reviewRepository.findByOrderAndProduct.mockResolvedValue(makeGuestReview());
 
     await expect(
       service.createGuest(ORDER_ID, {
@@ -234,7 +406,9 @@ describe('ReviewsService.createGuest', () => {
         productId: PRODUCT_ID,
         rating: 5,
       }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject({
+      message: 'You have already reviewed this product for this order',
+    });
     expect(reviewRepository.create).not.toHaveBeenCalled();
   });
 });

@@ -226,7 +226,7 @@ function isStaff(user: AuthUser): boolean {
 
 That way a Customer who was given extra `INVENTORY` can open Inventory, but a normal shopper stays on the storefront.
 
-Storefront routes (`/account`, cart, checkout, “my orders”, “write a review”) stay available to any authenticated user. They are not permission-gated on the backend the same way.
+Storefront routes (`/account`, cart, checkout, “my orders”) stay available to any authenticated user. They are not permission-gated on the backend the same way. **Write a review** still requires a **delivered** purchase of that product (`POST /api/products/:id/reviews` returns `400` otherwise).
 
 ---
 

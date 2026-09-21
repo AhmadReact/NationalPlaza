@@ -28,7 +28,7 @@ import { Permissions } from '../auth/decorators/permissions.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import {
-  CreateReviewDto,
+  CreateCustomerReviewDto,
   CreateReviewReplyDto,
   QueryAdminReviewsDto,
   QueryProductReviewsDto,
@@ -78,11 +78,14 @@ export class ReviewsController {
 
   @Post('products/:productId/reviews')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create a product review (one per user)' })
+  @ApiOperation({
+    summary:
+      'Create a product review for a delivered order (one review per product per order)',
+  })
   create(
     @Param('productId', ParseUUIDPipe) productId: string,
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateReviewDto,
+    @Body() dto: CreateCustomerReviewDto,
   ) {
     return this.reviewsService.create(productId, user, dto);
   }

@@ -15,7 +15,7 @@ export class GuestReviewsController {
     summary:
       'Create a verified-purchase review for a product on a delivered guest order',
     description:
-      'No account required. `email` must match the checkout email. The order must be DELIVERED and contain `productId`. One review per product per guest email.',
+      'No account required. `email` must match the checkout email. The order must be DELIVERED and contain `productId`. One review per product per delivered order.',
   })
   create(
     @Param('orderId', ParseUUIDPipe) orderId: string,

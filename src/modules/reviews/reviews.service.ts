@@ -15,8 +15,8 @@ import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { STAFF_ROLE_SLUGS } from '../auth/rbac/role-permissions';
 import { OrderRepository } from '../orders/repositories/order.repository';
 import {
+  CreateCustomerReviewDto,
   CreateGuestReviewDto,
-  CreateReviewDto,
   CreateReviewReplyDto,
   HelpfulVoteResponseDto,
   QueryAdminReviewsDto,
@@ -155,31 +155,48 @@ export class ReviewsService {
   async create(
     productId: string,
     user: AuthenticatedUser,
-    dto: CreateReviewDto,
+    dto: CreateCustomerReviewDto,
   ) {
     await this.requireProduct(productId);
 
-    const existing = await this.reviewRepository.findByProductAndUser(
-      productId,
+    const order = await this.orderRepository.findByIdForUser(
+      dto.orderId,
       user.id,
     );
-    if (existing) {
-      throw new BadRequestException('You have already reviewed this product');
+    if (!order) {
+      throw new NotFoundException('Order not found');
     }
 
-    const isVerifiedPurchase = await this.reviewRepository.hasPurchasedProduct(
-      user.id,
+    if (order.status !== OrderStatus.DELIVERED) {
+      throw new BadRequestException(
+        'You can review after the order is delivered',
+      );
+    }
+
+    const onOrder = order.items.some((item) => item.productId === productId);
+    if (!onOrder) {
+      throw new BadRequestException('This product is not on the order');
+    }
+
+    const existing = await this.reviewRepository.findByOrderAndProduct(
+      order.id,
       productId,
     );
+    if (existing) {
+      throw new BadRequestException(
+        'You have already reviewed this product for this order',
+      );
+    }
 
     const review = await this.reviewRepository.create({
       rating: dto.rating,
       title: dto.title?.trim() || null,
       body: dto.body?.trim() || null,
       status: ReviewStatus.APPROVED,
-      isVerifiedPurchase,
+      isVerifiedPurchase: true,
       product: { connect: { id: productId } },
       user: { connect: { id: user.id } },
+      order: { connect: { id: order.id } },
     });
 
     return ApiResponse.created(
@@ -214,12 +231,14 @@ export class ReviewsService {
 
     await this.requireProduct(dto.productId);
 
-    const existing = await this.reviewRepository.findByProductAndGuestIdentity(
+    const existing = await this.reviewRepository.findByOrderAndProduct(
+      order.id,
       dto.productId,
-      email,
     );
     if (existing) {
-      throw new BadRequestException('You have already reviewed this product');
+      throw new BadRequestException(
+        'You have already reviewed this product for this order',
+      );
     }
 
     const review = await this.reviewRepository.create({
@@ -231,6 +250,7 @@ export class ReviewsService {
       guestEmail: email,
       guestDisplayName: order.shippingFullName.trim() || 'Guest',
       product: { connect: { id: dto.productId } },
+      order: { connect: { id: order.id } },
     });
 
     return ApiResponse.created(
@@ -528,6 +548,7 @@ export class ReviewsService {
       id: review.id,
       productId: review.productId,
       userId: review.userId,
+      orderId: review.orderId,
       rating: review.rating,
       title: review.title,
       body: review.body,

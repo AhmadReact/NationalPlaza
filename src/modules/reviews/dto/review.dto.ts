@@ -39,6 +39,15 @@ export class CreateReviewDto {
 
 export class UpdateReviewDto extends PartialType(CreateReviewDto) {}
 
+export class CreateCustomerReviewDto extends CreateReviewDto {
+  @ApiProperty({
+    description:
+      'Delivered order id this review is for. One review per product per delivered order.',
+  })
+  @IsUUID()
+  orderId!: string;
+}
+
 export class CreateGuestReviewDto extends CreateReviewDto {
   @ApiProperty({
     example: 'guest@example.com',
@@ -205,6 +214,12 @@ export class ReviewResponseDto {
     description: 'Null until a guest review is claimed by a matching account',
   })
   userId!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Delivered order this review belongs to',
+  })
+  orderId!: string | null;
 
   @ApiProperty({ minimum: 1, maximum: 5 })
   rating!: number;

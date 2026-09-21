@@ -88,28 +88,12 @@ export class ReviewRepository extends BaseRepository<
     return this.prisma.productReview.findUnique({ where: { id } });
   }
 
-  findByProductAndUser(
+  findByOrderAndProduct(
+    orderId: string,
     productId: string,
-    userId: string,
   ): Promise<ProductReview | null> {
     return this.prisma.productReview.findFirst({
-      where: { productId, userId, ...notDeleted },
-    });
-  }
-
-  findByProductAndGuestIdentity(
-    productId: string,
-    email: string,
-  ): Promise<ProductReview | null> {
-    return this.prisma.productReview.findFirst({
-      where: {
-        productId,
-        ...notDeleted,
-        OR: [
-          { guestEmail: { equals: email, mode: 'insensitive' } },
-          { user: { email: { equals: email, mode: 'insensitive' } } },
-        ],
-      },
+      where: { orderId, productId, ...notDeleted },
     });
   }
 
@@ -117,58 +101,15 @@ export class ReviewRepository extends BaseRepository<
     userId: string,
     email: string,
   ): Promise<number> {
-    const guests = await this.prisma.productReview.findMany({
+    const result = await this.prisma.productReview.updateMany({
       where: {
         userId: null,
         guestEmail: { equals: email, mode: 'insensitive' },
         ...notDeleted,
       },
-      select: { id: true, productId: true },
+      data: { userId },
     });
-    if (guests.length === 0) {
-      return 0;
-    }
-
-    const productIds = guests.map((review) => review.productId);
-    const existing = await this.prisma.productReview.findMany({
-      where: {
-        userId,
-        productId: { in: productIds },
-        ...notDeleted,
-      },
-      select: { productId: true },
-    });
-    const ownedProductIds = new Set(existing.map((review) => review.productId));
-    const toClaim = guests.filter(
-      (review) => !ownedProductIds.has(review.productId),
-    );
-    const toDrop = guests.filter((review) =>
-      ownedProductIds.has(review.productId),
-    );
-
-    const operations: Prisma.PrismaPromise<unknown>[] = [];
-    if (toClaim.length > 0) {
-      operations.push(
-        this.prisma.productReview.updateMany({
-          where: { id: { in: toClaim.map((review) => review.id) } },
-          data: { userId },
-        }),
-      );
-    }
-    if (toDrop.length > 0) {
-      operations.push(
-        this.prisma.productReview.updateMany({
-          where: { id: { in: toDrop.map((review) => review.id) } },
-          data: { deletedAt: new Date() },
-        }),
-      );
-    }
-
-    if (operations.length > 0) {
-      await this.prisma.$transaction(operations);
-    }
-
-    return toClaim.length;
+    return result.count;
   }
 
   findMany(
