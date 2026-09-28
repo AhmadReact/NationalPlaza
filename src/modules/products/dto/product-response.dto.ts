@@ -1,5 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ProductStatus } from '../../../generated/prisma/client';
+import {
+  ProductStatus,
+  ProductVideoProvider,
+} from '../../../generated/prisma/client';
 import { ProductAttributeValueResponseDto } from './product-attribute-response.dto';
 import { ProductImageResponseDto } from './product-image-response.dto';
 import { ProductSpecificationResponseDto } from './product-specification-response.dto';
@@ -13,6 +16,23 @@ export class ProductRelationSummaryDto {
 
   @ApiProperty()
   slug!: string;
+}
+
+export class ProductVideoResponseDto {
+  @ApiProperty({ enum: ProductVideoProvider })
+  provider!: ProductVideoProvider;
+
+  @ApiProperty({
+    description: 'Canonical public video page URL',
+    example: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  })
+  url!: string;
+
+  @ApiProperty({
+    description: 'Iframe src for the product detail page',
+    example: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+  })
+  embedUrl!: string;
 }
 
 export class ProductResponseDto {
@@ -55,6 +75,14 @@ export class ProductResponseDto {
     description: 'Parcel weight in grams for LCS quotes',
   })
   weightGrams?: number | null;
+
+  @ApiProperty({
+    type: ProductVideoResponseDto,
+    nullable: true,
+    description:
+      'Intro video. Null when the product has no YouTube, Facebook, or Instagram link.',
+  })
+  video!: ProductVideoResponseDto | null;
 
   @ApiProperty({
     description:

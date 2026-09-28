@@ -77,6 +77,18 @@ export class UpdateProductDto {
   @MaxLength(5000)
   description?: string | null;
 
+  @ApiPropertyOptional({
+    example: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    nullable: true,
+    description:
+      'Public YouTube, Facebook, or Instagram intro video. Null or an empty string removes it.',
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(2048)
+  videoUrl?: string | null;
+
   @ApiPropertyOptional({ example: 149.99, minimum: 0 })
   @IsOptional()
   @Type(() => Number)

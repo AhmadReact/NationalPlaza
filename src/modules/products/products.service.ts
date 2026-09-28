@@ -4,7 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, ProductStatus } from '../../generated/prisma/client';
+import {
+  Prisma,
+  ProductStatus,
+  ProductVideoProvider,
+} from '../../generated/prisma/client';
 import { ApiResponse } from '../../common/response/api-response.helper';
 import { slugify } from '../../common/utils/slug.util';
 import { BrandRepository } from '../brands/repositories/brand.repository';
@@ -16,6 +20,7 @@ import { ProductSpecificationResponseDto } from './dto/product-specification-res
 import { QueryProductsDto } from './dto/query-products.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductAttributesService } from './product-attributes.service';
+import { parseProductVideoUrl, toProductVideo } from './product-video.util';
 import { ProductAttributeValueRepository } from './repositories/product-attribute-value.repository';
 import {
   ProductRepository,
@@ -54,6 +59,7 @@ export class ProductsService {
     await this.requireBrand(dto.brandId);
     await this.requireCategory(dto.categoryId);
     this.assertSalePriceValid(dto.price, dto.salePrice);
+    const video = this.resolveVideo(dto.videoUrl);
 
     const attributeRows = dto.attributeValues
       ? await this.productAttributesService.validateAndFlatten(
@@ -81,6 +87,7 @@ export class ProductsService {
         stock: dto.stock ?? 0,
         lowStock: dto.lowStock ?? 5,
         weightGrams: dto.weightGrams ?? null,
+        ...video,
         isFeatured: dto.isFeatured ?? false,
         status: dto.status ?? ProductStatus.ACTIVE,
         brand: { connect: { id: dto.brandId } },
@@ -245,6 +252,12 @@ export class ProductsService {
       data.weightGrams = dto.weightGrams;
     }
 
+    if (dto.videoUrl !== undefined) {
+      const video = this.resolveVideo(dto.videoUrl);
+      data.videoUrl = video.videoUrl;
+      data.videoProvider = video.videoProvider;
+    }
+
     if (dto.isFeatured !== undefined) {
       data.isFeatured = dto.isFeatured;
     }
@@ -370,6 +383,24 @@ export class ProductsService {
     }
   }
 
+  private resolveVideo(videoUrl: string | null | undefined): {
+    videoUrl: string | null;
+    videoProvider: ProductVideoProvider | null;
+  } {
+    if (videoUrl === undefined || videoUrl === null || videoUrl.trim() === '') {
+      return { videoUrl: null, videoProvider: null };
+    }
+
+    const parsed = parseProductVideoUrl(videoUrl);
+    if (!parsed) {
+      throw new BadRequestException(
+        'Enter a public YouTube, Facebook, or Instagram video link',
+      );
+    }
+
+    return { videoUrl: parsed.url, videoProvider: parsed.provider };
+  }
+
   private assertSalePriceValid(price: number, salePrice?: number): void {
     if (salePrice !== undefined && salePrice > price) {
       throw new BadRequestException('Sale price cannot be greater than price');
@@ -465,6 +496,7 @@ export class ProductsService {
       stock: product.stock,
       lowStock: product.lowStock,
       weightGrams: product.weightGrams,
+      video: toProductVideo(product.videoProvider, product.videoUrl),
       isLowStock: product.stock <= product.lowStock,
       isFeatured: product.isFeatured,
       status: product.status,

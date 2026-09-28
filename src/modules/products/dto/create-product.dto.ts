@@ -75,6 +75,16 @@ export class CreateProductDto {
   @MaxLength(5000)
   description?: string;
 
+  @ApiPropertyOptional({
+    example: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    description:
+      'Optional public YouTube, Facebook, or Instagram intro video.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  videoUrl?: string;
+
   @ApiProperty({ example: 149.99, minimum: 0 })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })

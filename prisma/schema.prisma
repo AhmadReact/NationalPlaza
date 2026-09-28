@@ -38,6 +38,12 @@ enum ProductStatus {
   INACTIVE
 }
 
+enum ProductVideoProvider {
+  YOUTUBE
+  FACEBOOK
+  INSTAGRAM
+}
+
 enum BannerPlacement {
   HOME_HERO
   HOME_PROMO
@@ -275,6 +281,9 @@ model Product {
   lowStock    Int           @default(5) @map("low_stock")
   /// Parcel weight in grams for LCS tariff quotes. Null uses LCS_DEFAULT_WEIGHT_GRAMS.
   weightGrams Int?          @map("weight_grams")
+  /// Public intro video. Null when the product has no video.
+  videoUrl      String?               @map("video_url")
+  videoProvider ProductVideoProvider? @map("video_provider")
   isFeatured  Boolean       @default(false) @map("is_featured")
   status      ProductStatus @default(ACTIVE)
 
