@@ -279,6 +279,7 @@ export class CategoriesService {
         sortOrder: category.sortOrder,
         showOnHome: category.showOnHome,
         homeSortOrder: category.homeSortOrder,
+        updatedAt: category.updatedAt,
         children: [],
       });
     }

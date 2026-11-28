@@ -83,6 +83,9 @@ export class CategoryTreeNodeDto {
   @ApiProperty()
   homeSortOrder!: number;
 
+  @ApiProperty()
+  updatedAt!: Date;
+
   @ApiProperty({ type: [CategoryTreeNodeDto] })
   children!: CategoryTreeNodeDto[];
 }
