@@ -4,11 +4,15 @@ export function PolicyShell({
   title,
   intro,
   contactPrompt,
+  eyebrow = "Legal",
+  updatedLabel = "Last updated 15 August 2026",
   children,
 }: {
   title: string;
   intro: string;
   contactPrompt: string;
+  eyebrow?: string;
+  updatedLabel?: string | null;
   children: React.ReactNode;
 }) {
   return (
@@ -32,7 +36,7 @@ export function PolicyShell({
             </ol>
           </nav>
           <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-gold-300">
-            Legal
+            {eyebrow}
           </p>
           <h1 className="mt-4 font-display text-3xl font-extrabold text-white sm:text-4xl">
             {title}
@@ -40,9 +44,11 @@ export function PolicyShell({
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
             {intro}
           </p>
-          <p className="mt-4 text-xs uppercase tracking-widest text-white/40">
-            Last updated 15 August 2026
-          </p>
+          {updatedLabel ? (
+            <p className="mt-4 text-xs uppercase tracking-widest text-white/40">
+              {updatedLabel}
+            </p>
+          ) : null}
         </div>
       </section>
 

@@ -9,6 +9,7 @@ const columns = [
       { label: "Privacy Policy", href: "/policies/privacy-policy" },
       { label: "Terms & Conditions", href: "/policies/terms-of-service" },
       { label: "Return & Refund", href: "/policies/refund-policy" },
+      { label: "FAQs", href: "/policies/faq" },
     ],
   },
   {
@@ -18,10 +19,7 @@ const columns = [
       { label: "Orders", href: "/account/orders" },
       { label: "Wishlist", href: "/account/wishlist" },
       { label: "Track Order", href: "/track-order" },
-      { label: "FAQs", href: "#" },
-      { label: "Customer Feedback", href: "#" },
       { label: "Reviews", href: "/#reviews" },
-      { label: "Corporate Solutions", href: "#" },
     ],
   },
 ];

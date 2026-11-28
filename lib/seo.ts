@@ -3,8 +3,9 @@ import type { StoreProduct } from "@/app/store/customerAPI";
 export const SITE_NAME = "National Electronics";
 export const SITE_TAGLINE =
   "Pakistan's Trusted Electronics Store Since 1946";
+export const SITE_TITLE = `${SITE_NAME} | Home Appliances in Pakistan`;
 export const SITE_DESCRIPTION =
-  "National Electronics has served Pakistan since 1946. Shop air conditioners, refrigerators, air coolers, LED TVs and all home appliances at the best prices with delivery across Punjab.";
+  "Shop air conditioners, refrigerators, air coolers, and LED TVs at National Electronics in Arifwala. Paid delivery across Punjab since 1946.";
 export const SITE_EMAIL = "info@nationalelectronics.pk";
 export const SITE_PHONE = "+92-334-4376840";
 
@@ -58,14 +59,23 @@ export function buildSiteGraphJsonLd(origin: string) {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "Organization",
+        "@type": ["ElectronicsStore", "Organization"],
         "@id": `${origin}/#organization`,
         name: SITE_NAME,
         url: origin,
         logo: `${origin}/logo.png`,
+        image: `${origin}/logo.png`,
         email: SITE_EMAIL,
         telephone: SITE_PHONE,
         foundingDate: "1946",
+        contactPoint: {
+          "@type": "ContactPoint",
+          telephone: SITE_PHONE,
+          email: SITE_EMAIL,
+          contactType: "customer service",
+          areaServed: "PK",
+          availableLanguage: "English",
+        },
         currenciesAccepted: "PKR",
         paymentAccepted: "Cash, Credit Card, Bank Transfer",
         address: {
@@ -122,8 +132,37 @@ export function buildBreadcrumbJsonLd(
   };
 }
 
+export function absoluteAssetUrl(origin: string, url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith("//")) return `https:${url}`;
+  return `${origin}${url.startsWith("/") ? url : `/${url}`}`;
+}
+
 export function productCanonicalPath(product: StoreProduct): string {
   return `/products/${product.slug || product.id}`;
+}
+
+export function productDocumentTitle(product: StoreProduct): string {
+  const brand = product.brand?.name?.trim();
+  const name = product.name.trim();
+  const labeled =
+    brand && !name.toLowerCase().includes(brand.toLowerCase())
+      ? `${brand} ${name}`
+      : name;
+  const suffix = ` | ${SITE_NAME}`;
+  const withPrice = `${labeled} Price in Pakistan`;
+  if (withPrice.length + suffix.length <= 60) return `${withPrice}${suffix}`;
+  if (labeled.length + suffix.length <= 60) return `${labeled}${suffix}`;
+  return truncateText(labeled, 60);
+}
+
+export function categoryMetaDescription(name: string, description?: string | null) {
+  const fromApi = toPlainText(description ?? "");
+  if (fromApi) return truncateText(fromApi, 160);
+  return truncateText(
+    `Shop ${name} at ${SITE_NAME} in Arifwala. Genuine branded products, paid delivery across Punjab, and cash on delivery.`,
+    160,
+  );
 }
 
 export function productMetaDescription(product: StoreProduct): string {
@@ -156,13 +195,29 @@ function schemaMoney(value: number): string {
   return Number(value).toFixed(2);
 }
 
-function productImageUrls(product: StoreProduct): string[] {
+function productImageUrls(origin: string, product: StoreProduct): string[] {
   const images = [...(product.images ?? [])].sort(
     (a, b) => a.sortOrder - b.sortOrder,
   );
-  const urls = images.map((image) => image.url).filter(Boolean);
+  const urls = images
+    .map((image) => image.url)
+    .filter(Boolean)
+    .map((url) => absoluteAssetUrl(origin, url));
   if (urls.length > 0) return urls;
-  return product.thumbnail?.url ? [product.thumbnail.url] : [];
+  return product.thumbnail?.url
+    ? [absoluteAssetUrl(origin, product.thumbnail.url)]
+    : [];
+}
+
+function productGtin(barcode: string | null | undefined): Record<string, string> {
+  if (!barcode) return {};
+  const compact = barcode.trim().replace(/[\s-]/g, "");
+  if (!/^\d+$/.test(compact)) return {};
+  if (compact.length === 8) return { gtin8: compact };
+  if (compact.length === 12) return { gtin12: compact };
+  if (compact.length === 13) return { gtin13: compact };
+  if (compact.length === 14) return { gtin14: compact };
+  return {};
 }
 
 export function buildProductJsonLd(
@@ -172,7 +227,7 @@ export function buildProductJsonLd(
 ) {
   const prices = productOfferPrices(product);
   const url = `${origin}${productCanonicalPath(product)}`;
-  const images = productImageUrls(product);
+  const images = productImageUrls(origin, product);
   const totalReviews = reviewSummary?.totalReviews ?? 0;
   const averageRating = reviewSummary?.averageRating ?? 0;
 
@@ -182,6 +237,7 @@ export function buildProductJsonLd(
     name: product.name,
     description: productMetaDescription(product),
     sku: product.sku || undefined,
+    ...productGtin(product.barcode),
     image: images.length > 0 ? images : undefined,
     brand: product.brand?.name
       ? { "@type": "Brand", name: product.brand.name }
@@ -250,5 +306,47 @@ export function buildProductJsonLd(
             : undefined,
         }
       : undefined,
+  };
+}
+
+export function buildCategoryJsonLd(
+  origin: string,
+  category: { name: string; slug: string; description?: string | null },
+  products: StoreProduct[],
+  totalItems?: number,
+) {
+  const url = `${origin}/categories/${category.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: `${category.name} in Pakistan`,
+    description: categoryMetaDescription(category.name, category.description),
+    url,
+    isPartOf: { "@id": `${origin}/#website` },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: totalItems ?? products.length,
+      itemListElement: products.map((product, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: product.name,
+        url: `${origin}${productCanonicalPath(product)}`,
+      })),
+    },
+  };
+}
+
+export function buildFaqJsonLd(items: { question: string; answer: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
   };
 }

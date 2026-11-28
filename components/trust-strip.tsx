@@ -7,8 +7,8 @@ const features = [
     ),
   },
   {
-    title: "7-Day Replacement",
-    text: "No-questions-asked replacement guarantee",
+    title: "14-Day Exchange",
+    text: "Unused items in original packing, with the invoice",
     icon: (
       <path d="M12 3a9 9 0 1 0 9 9M21 3v6h-6M12 8v4l3 2" />
     ),
@@ -49,9 +49,9 @@ export function TrustStrip() {
               </svg>
             </span>
             <div className="min-w-0">
-              <h3 className="text-[13px] font-bold leading-snug text-brand-950 sm:text-sm">
+              <p className="text-[13px] font-bold leading-snug text-brand-950 sm:text-sm">
                 {feature.title}
-              </h3>
+              </p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-pretty text-slate-500 sm:text-xs">
                 {feature.text}
               </p>

@@ -42,18 +42,16 @@ export function DetailTabs({
       </div>
 
       <div className="p-6 sm:p-8">
-        {active === 0 && (
-          <div className="max-w-3xl space-y-4">
-            {intro.map((paragraph) => (
-              <p key={paragraph.slice(0, 24)} className="text-sm leading-relaxed text-slate-600">
-                {paragraph}
-              </p>
-            ))}
-          </div>
-        )}
+        <div className={active === 0 ? "max-w-3xl space-y-4" : "hidden"}>
+          {intro.map((paragraph, index) => (
+            <p key={`${index}-${paragraph.slice(0, 24)}`} className="text-sm leading-relaxed text-slate-600">
+              {paragraph}
+            </p>
+          ))}
+        </div>
 
-        {active === 1 &&
-          (specs.length > 0 ? (
+        <div className={active === 1 ? undefined : "hidden"}>
+          {specs.length > 0 ? (
             <dl className="grid gap-x-10 sm:grid-cols-2">
               {specs.map(([label, value], index) => (
                 <div
@@ -61,31 +59,30 @@ export function DetailTabs({
                   className="flex items-center justify-between gap-4 border-b border-slate-100 py-3.5"
                 >
                   <dt className="text-sm font-semibold text-slate-500">{label}</dt>
-                  <dd className="text-sm font-bold text-brand-950 text-right">{value}</dd>
+                  <dd className="text-right text-sm font-bold text-brand-950">{value}</dd>
                 </div>
               ))}
             </dl>
           ) : (
             <p className="text-sm text-slate-500">No specifications available for this product.</p>
-          ))}
+          )}
+        </div>
 
-        {active === 2 && (
-          <ul className="grid gap-5 sm:grid-cols-2">
-            {whyChooseUs.map((item) => (
-              <li key={item.title} className="flex items-start gap-4 rounded-2xl bg-slate-50 p-5">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-900 text-gold-300">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-                    <path d="M12 2 4 5v6c0 5 3.4 8.8 8 11 4.6-2.2 8-6 8-11V5zM8.5 12l2.5 2.5 4.5-4.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-                <div>
-                  <h3 className="text-sm font-bold text-brand-950">{item.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{item.text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className={active === 2 ? "grid gap-5 sm:grid-cols-2" : "hidden"}>
+          {whyChooseUs.map((item) => (
+            <li key={item.title} className="flex items-start gap-4 rounded-2xl bg-slate-50 p-5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-900 text-gold-300">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                  <path d="M12 2 4 5v6c0 5 3.4 8.8 8 11 4.6-2.2 8-6 8-11V5zM8.5 12l2.5 2.5 4.5-4.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-brand-950">{item.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">{item.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

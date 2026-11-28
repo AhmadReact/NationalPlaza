@@ -34,6 +34,7 @@ import {
   getSiteUrl,
   noIndexRobots,
   productCanonicalPath,
+  productDocumentTitle,
   productMetaDescription,
 } from "@/lib/seo";
 
@@ -73,6 +74,7 @@ export async function generateMetadata({
   }
 
   const description = productMetaDescription(product);
+  const title = productDocumentTitle(product);
   const canonical = productCanonicalPath(product);
   const image =
     product.thumbnail?.url ??
@@ -80,24 +82,24 @@ export async function generateMetadata({
     undefined;
 
   return {
-    title: product.name,
+    title: { absolute: title },
     description,
     alternates: { canonical },
     openGraph: {
       type: "website",
       locale: "en_PK",
-      title: product.name,
+      title,
       description,
       url: canonical,
-      images: image
-        ? [{ url: image, alt: product.thumbnail?.alt || product.name }]
-        : undefined,
+      ...(image
+        ? { images: [{ url: image, alt: product.thumbnail?.alt || product.name }] }
+        : {}),
     },
     twitter: {
       card: "summary_large_image",
-      title: product.name,
+      title,
       description,
-      images: image ? [image] : undefined,
+      ...(image ? { images: [image] } : {}),
     },
   };
 }
@@ -270,7 +272,7 @@ export default async function ProductPage({ params }: PageProps) {
             <ul className="mt-6 grid grid-cols-2 gap-3 text-xs">
               {[
                 "Delivery across Punjab",
-                "7-day replacement guarantee",
+                "14-day exchange on unused items",
                 "Official brand warranty",
                 "Cash on delivery available",
               ].map((item) => (
@@ -323,10 +325,14 @@ export default async function ProductPage({ params }: PageProps) {
                 </p>
               </div>
               <Link
-                href={`/#${categoryId}`}
+                href={
+                  product.category?.slug
+                    ? `/categories/${product.category.slug}`
+                    : "/categories"
+                }
                 className="shrink-0 rounded-full border-2 border-brand-900/15 px-5 py-2 text-sm font-semibold text-brand-900 transition-colors hover:border-brand-700 hover:bg-brand-900 hover:text-white"
               >
-                View All
+                View all {categoryName}
               </Link>
             </div>
             <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">

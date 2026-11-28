@@ -30,6 +30,7 @@ export type CategoryTreeNode = {
   sortOrder: number;
   showOnHome: boolean;
   homeSortOrder: number;
+  updatedAt?: string;
   children: CategoryTreeNode[];
 };
 

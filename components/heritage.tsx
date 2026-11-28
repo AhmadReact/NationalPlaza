@@ -31,7 +31,7 @@ export function Heritage() {
                 since 1946
               </span>
             </h2>
-            <p className="mt-2.5 hidden max-w-lg text-pretty text-sm leading-relaxed text-white/70 sm:mt-5 sm:block sm:text-base">
+            <p className="mt-2.5 max-w-lg text-pretty text-sm leading-relaxed text-white/70 sm:mt-5 sm:text-base">
               From a single shop opened in the year before independence to one of
               Pakistan&apos;s most trusted electronics retailers — National
               Electronics has spent eight decades bringing genuine, branded home

@@ -4,7 +4,7 @@ import {
   fetchStoreCategoryTree,
   flattenCategoryTree,
 } from "@/app/store/storefrontServer";
-import { getSiteUrl } from "@/lib/seo";
+import { absoluteAssetUrl, getSiteUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -24,6 +24,12 @@ async function safeCategories() {
   }
 }
 
+function parseSitemapDate(value?: string | null): Date | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = getSiteUrl();
   const [products, categories] = await Promise.all([
@@ -34,15 +40,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: origin,
-      lastModified: new Date(),
       changeFrequency: "daily",
       priority: 1,
     },
     {
       url: `${origin}/categories`,
-      lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.8,
+    },
+    {
+      url: `${origin}/policies/faq`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${origin}/track-order`,
+      changeFrequency: "yearly",
+      priority: 0.4,
     },
     {
       url: `${origin}/policies/privacy-policy`,
@@ -63,17 +77,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const categoryPages: MetadataRoute.Sitemap = categories.map((category) => ({
     url: `${origin}/categories/${category.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "daily",
+    lastModified: parseSitemapDate(category.updatedAt),
+    changeFrequency: "daily" as const,
     priority: 0.8,
   }));
 
   const productPages: MetadataRoute.Sitemap = products.map((product) => ({
     url: `${origin}/products/${product.slug || product.id}`,
-    lastModified: product.updatedAt ? new Date(product.updatedAt) : new Date(),
-    changeFrequency: "daily",
+    lastModified: parseSitemapDate(product.updatedAt),
+    changeFrequency: "weekly" as const,
     priority: 0.9,
-    images: product.thumbnail?.url ? [product.thumbnail.url] : undefined,
+    images: product.thumbnail?.url
+      ? [absoluteAssetUrl(origin, product.thumbnail.url)]
+      : undefined,
   }));
 
   return [...staticPages, ...categoryPages, ...productPages];

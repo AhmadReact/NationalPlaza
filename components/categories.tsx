@@ -89,7 +89,7 @@ export function Categories({
                 <span className="grid size-9 place-items-center overflow-hidden rounded-lg bg-gradient-to-br from-brand-50 to-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:from-brand-900 group-hover:to-brand-700 sm:size-16 sm:rounded-2xl">
                   <Image
                     src={category.image}
-                    alt=""
+                    alt={category.name}
                     width={80}
                     height={80}
                     sizes="40px"

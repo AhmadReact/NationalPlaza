@@ -248,12 +248,12 @@ function StaticHeroSlider() {
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold-400" />
                   {slide.kicker}
                 </p>
-                <h2 className="mt-4 font-display text-3xl font-extrabold leading-tight text-white sm:text-5xl">
+                <p className="mt-4 font-display text-3xl font-extrabold leading-tight text-white sm:text-5xl">
                   {slide.title}{" "}
                   <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
                     {slide.highlight}
                   </span>
-                </h2>
+                </p>
                 <p className="mt-4 text-sm leading-relaxed text-white/70 sm:text-base">
                   {slide.subtitle}
                 </p>

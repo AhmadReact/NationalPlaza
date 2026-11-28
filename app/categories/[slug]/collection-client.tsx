@@ -23,6 +23,7 @@ import {
   useInfiniteStoreProducts,
 } from "@/components/infinite-products";
 import { getFetchErrorMessage } from "@/lib/api/errorMessage";
+import { categoryMetaDescription, toPlainText } from "@/lib/seo";
 import {
   catalogStateToApiParams,
   catalogStateToSearchParams,
@@ -195,6 +196,10 @@ function CollectionView({
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-brand-950 sm:text-3xl">
             {category.name}
           </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">
+            {toPlainText(category.description ?? "") ||
+              categoryMetaDescription(category.name)}
+          </p>
           <p className="mt-1 text-sm text-slate-500">
             {meta
               ? `${meta.total} product${meta.total === 1 ? "" : "s"}`

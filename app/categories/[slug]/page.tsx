@@ -12,13 +12,17 @@ import { JsonLd } from "@/components/json-ld";
 import {
   COLLECTION_PAGE_SIZE,
   catalogStateToApiParams,
+  hasActiveCatalogFilters,
   parseNextSearchParams,
 } from "@/lib/catalog-query";
 import {
   buildBreadcrumbJsonLd,
+  buildCategoryJsonLd,
+  categoryMetaDescription,
   getSiteUrl,
+  indexFollowRobots,
+  noIndexFollowRobots,
   noIndexRobots,
-  truncateText,
 } from "@/lib/seo";
 
 type PageProps = {
@@ -28,6 +32,7 @@ type PageProps = {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const category = await fetchStoreCategoryBySlug(slug);
@@ -39,30 +44,34 @@ export async function generateMetadata({
     };
   }
 
-  const description = truncateText(
-    category.description ||
-      `Shop ${category.name} at National Electronics. Genuine branded products, delivery across Punjab, cash on delivery, and official warranty.`,
-    160,
+  const state = parseNextSearchParams(await searchParams);
+  const filtered = hasActiveCatalogFilters(state) || state.page > 1;
+  const description = categoryMetaDescription(
+    category.name,
+    category.description,
   );
   const canonical = `/categories/${category.slug}`;
+  const title = `${category.name} in Pakistan`;
 
   return {
-    title: `${category.name} in Pakistan`,
+    title,
     description,
     alternates: { canonical },
+    robots: filtered ? noIndexFollowRobots : indexFollowRobots,
     openGraph: {
       type: "website",
-      title: `${category.name} in Pakistan`,
+      title,
       description,
       url: canonical,
-      images: category.image
-        ? [{ url: category.image, alt: category.name }]
-        : undefined,
+      ...(category.image
+        ? { images: [{ url: category.image, alt: category.name }] }
+        : {}),
     },
     twitter: {
       card: "summary_large_image",
-      title: `${category.name} in Pakistan`,
+      title,
       description,
+      ...(category.image ? { images: [category.image] } : {}),
     },
   };
 }
@@ -103,9 +112,22 @@ export default async function CategoryCollectionPage({
   ]);
 
   const origin = getSiteUrl();
+  const indexableCollection =
+    !hasActiveCatalogFilters(state) && state.page <= 1;
+  const listedProducts = productsResult?.data ?? [];
 
   return (
     <>
+      {indexableCollection && listedProducts.length > 0 ? (
+        <JsonLd
+          data={buildCategoryJsonLd(
+            origin,
+            category,
+            listedProducts,
+            productsResult?.meta?.total,
+          )}
+        />
+      ) : null}
       <JsonLd
         data={buildBreadcrumbJsonLd(origin, [
           { name: "Home", path: "/" },

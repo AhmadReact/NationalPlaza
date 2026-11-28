@@ -47,6 +47,7 @@ export type StoreProduct = {
   name: string;
   slug: string;
   sku?: string;
+  barcode?: string | null;
   description: string | null;
   price: number;
   salePrice: number | null;

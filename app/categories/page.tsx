@@ -50,7 +50,7 @@ export default async function CategoriesIndexPage() {
                   <h2 className="mt-3 font-semibold text-brand-950">
                     {category.name}
                   </h2>
-                  <p className="mt-1 text-xs text-slate-400">View collection</p>
+                  <p className="mt-1 text-xs text-slate-400">Shop {category.name}</p>
                 </Link>
               ))}
             </div>
