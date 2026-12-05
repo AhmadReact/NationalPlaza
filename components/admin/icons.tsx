@@ -122,6 +122,13 @@ export function AdminIcon({
           <path d="M7 14l4-4 4 3 5-6" />
         </svg>
       );
+    case "seo":
+      return (
+        <svg {...props}>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      );
     case "whatsapp":
       return (
         <svg {...props}>

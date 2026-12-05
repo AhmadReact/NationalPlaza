@@ -28,6 +28,7 @@ export async function GET() {
     "## Pages",
     `- [Home](${origin}/): store homepage`,
     `- [Categories](${origin}/categories): all product categories`,
+    `- [Brands](${origin}/brands): products grouped by brand`,
     ...categories.map(
       (category) =>
         `- [${category.name}](${origin}/categories/${category.slug})`,

@@ -40,9 +40,10 @@ export function useInfiniteStoreProducts({
   initialMeta?: PaginationMeta | null;
   useInitial?: boolean;
 }) {
-  const filterKey = toCatalogQueryString({ ...params, page: 1 });
+  const startPage = Math.max(1, Number(params.page) || 1);
+  const filterKey = toCatalogQueryString(params);
   const [extra, setExtra] = useState<StoreProduct[]>([]);
-  const [nextPage, setNextPage] = useState(2);
+  const [nextPage, setNextPage] = useState(startPage + 1);
   const [tailHasMore, setTailHasMore] = useState<boolean | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export function useInfiniteStoreProducts({
   paramsRef.current = params;
 
   const firstPage = useGetStoreProductsQuery(
-    { ...params, page: 1 },
+    { ...params, page: startPage },
     { skip },
   );
   const [fetchMore] = useLazyGetStoreProductsQuery();
@@ -62,11 +63,11 @@ export function useInfiniteStoreProducts({
     generation.current += 1;
     inFlight.current = false;
     setExtra([]);
-    setNextPage(2);
+    setNextPage(startPage + 1);
     setTailHasMore(null);
     setLoadingMore(false);
     setLoadError(null);
-  }, [filterKey]);
+  }, [filterKey, startPage]);
 
   const firstProducts =
     firstPage.data?.data ?? (useInitial ? initialProducts : []);

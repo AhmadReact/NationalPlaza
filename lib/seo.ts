@@ -209,15 +209,30 @@ function productImageUrls(origin: string, product: StoreProduct): string[] {
     : [];
 }
 
-function productGtin(barcode: string | null | undefined): Record<string, string> {
-  if (!barcode) return {};
+export function merchantGtin(
+  barcode: string | null | undefined,
+): string | null {
+  if (!barcode) return null;
   const compact = barcode.trim().replace(/[\s-]/g, "");
-  if (!/^\d+$/.test(compact)) return {};
+  if (!/^\d+$/.test(compact)) return null;
+  if (
+    compact.length === 8 ||
+    compact.length === 12 ||
+    compact.length === 13 ||
+    compact.length === 14
+  ) {
+    return compact;
+  }
+  return null;
+}
+
+function productGtin(barcode: string | null | undefined): Record<string, string> {
+  const compact = merchantGtin(barcode);
+  if (!compact) return {};
   if (compact.length === 8) return { gtin8: compact };
   if (compact.length === 12) return { gtin12: compact };
   if (compact.length === 13) return { gtin13: compact };
-  if (compact.length === 14) return { gtin14: compact };
-  return {};
+  return { gtin14: compact };
 }
 
 export function buildProductJsonLd(
@@ -314,12 +329,22 @@ export function buildCategoryJsonLd(
   category: { name: string; slug: string; description?: string | null },
   products: StoreProduct[],
   totalItems?: number,
+  page = 1,
+  pageSize = products.length || 1,
 ) {
-  const url = `${origin}/categories/${category.slug}`;
+  const safePage = page > 1 ? page : 1;
+  const url =
+    safePage > 1
+      ? `${origin}/categories/${category.slug}?page=${safePage}`
+      : `${origin}/categories/${category.slug}`;
+  const start = (safePage - 1) * pageSize;
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: `${category.name} in Pakistan`,
+    name:
+      safePage > 1
+        ? `${category.name} in Pakistan, page ${safePage}`
+        : `${category.name} in Pakistan`,
     description: categoryMetaDescription(category.name, category.description),
     url,
     isPartOf: { "@id": `${origin}/#website` },
@@ -328,7 +353,7 @@ export function buildCategoryJsonLd(
       numberOfItems: totalItems ?? products.length,
       itemListElement: products.map((product, index) => ({
         "@type": "ListItem",
-        position: index + 1,
+        position: start + index + 1,
         name: product.name,
         url: `${origin}${productCanonicalPath(product)}`,
       })),

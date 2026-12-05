@@ -45,13 +45,19 @@ export async function generateMetadata({
   }
 
   const state = parseNextSearchParams(await searchParams);
-  const filtered = hasActiveCatalogFilters(state) || state.page > 1;
+  const filtered = hasActiveCatalogFilters(state);
   const description = categoryMetaDescription(
     category.name,
     category.description,
   );
-  const canonical = `/categories/${category.slug}`;
-  const title = `${category.name} in Pakistan`;
+  const canonical =
+    !filtered && state.page > 1
+      ? `/categories/${category.slug}?page=${state.page}`
+      : `/categories/${category.slug}`;
+  const title =
+    !filtered && state.page > 1
+      ? `${category.name} in Pakistan, page ${state.page}`
+      : `${category.name} in Pakistan`;
 
   return {
     title,
@@ -112,8 +118,8 @@ export default async function CategoryCollectionPage({
   ]);
 
   const origin = getSiteUrl();
-  const indexableCollection =
-    !hasActiveCatalogFilters(state) && state.page <= 1;
+  const filtered = hasActiveCatalogFilters(state);
+  const indexableCollection = !filtered;
   const listedProducts = productsResult?.data ?? [];
 
   return (
@@ -125,6 +131,8 @@ export default async function CategoryCollectionPage({
             category,
             listedProducts,
             productsResult?.meta?.total,
+            state.page,
+            COLLECTION_PAGE_SIZE,
           )}
         />
       ) : null}

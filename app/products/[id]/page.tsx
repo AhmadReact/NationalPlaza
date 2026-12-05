@@ -197,9 +197,14 @@ export default async function ProductPage({ params }: PageProps) {
 
           <div>
             <div className="flex items-center gap-3">
-              <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-widest text-brand-700">
-                {product.brand?.name}
-              </span>
+              {product.brand?.slug ? (
+                <Link
+                  href={`/brands/${product.brand.slug}`}
+                  className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-widest text-brand-700 hover:bg-brand-100"
+                >
+                  {product.brand.name}
+                </Link>
+              ) : null}
               <span className="text-xs text-slate-400">{categoryName}</span>
             </div>
 

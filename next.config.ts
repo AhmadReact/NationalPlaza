@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
     const origin = resolveApiOrigin();
     return [
       {
+        source: "/sitemap.xml",
+        destination: "/sitemap-index",
+      },
+      {
         source: "/api/:path*",
         destination: `${origin}/api/:path*`,
       },

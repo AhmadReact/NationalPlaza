@@ -18,10 +18,13 @@ import { getServerApiOrigin } from "@/lib/api/serverOrigin";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-async function fetchJson<T>(path: string): Promise<T | null> {
+async function fetchJson<T>(
+  path: string,
+  tags: string[] = ["catalog"],
+): Promise<T | null> {
   const res = await fetch(`${getServerApiOrigin()}/api${path}`, {
     headers: { accept: "application/json" },
-    next: { revalidate: 60 },
+    next: { revalidate: 60, tags: ["storefront", ...tags] },
   });
 
   if (res.status === 404) return null;
@@ -32,11 +35,22 @@ async function fetchJson<T>(path: string): Promise<T | null> {
   return (await res.json()) as T;
 }
 
+export type StoreBrand = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logo: string | null;
+  status: "ACTIVE" | "INACTIVE";
+  updatedAt?: string;
+};
+
 export async function fetchStoreProductBySlug(
   slug: string,
 ): Promise<StoreProduct | null> {
   const json = await fetchJson<ApiMutationResponse<StoreProduct>>(
     `/products/slug/${encodeURIComponent(slug)}`,
+    [`product:${slug}`],
   );
   return json?.data ?? null;
 }
@@ -92,8 +106,21 @@ export const fetchStoreCategoryBySlug = cache(
   async (slug: string): Promise<Category | null> => {
     const json = await fetchJson<ApiMutationResponse<Category>>(
       `/categories/slug/${encodeURIComponent(slug)}`,
+      [`category:${slug}`],
     );
     return json?.data ?? null;
+  },
+);
+
+export const fetchStoreBrandBySlug = cache(
+  async (slug: string): Promise<StoreBrand | null> => {
+    const json = await fetchJson<ApiMutationResponse<StoreBrand>>(
+      `/brands/slug/${encodeURIComponent(slug)}`,
+      [`brand:${slug}`],
+    );
+    const brand = json?.data ?? null;
+    if (!brand || brand.status !== "ACTIVE") return null;
+    return brand;
   },
 );
 
@@ -182,6 +209,23 @@ export async function fetchAllActiveStoreProducts(): Promise<StoreProduct[]> {
   }
 
   return products.filter((product) => product.status === "ACTIVE");
+}
+
+export async function fetchAllActiveBrands(): Promise<StoreBrand[]> {
+  const limit = 100;
+  const brands: StoreBrand[] = [];
+
+  for (let page = 1; page <= 20; page++) {
+    const json = await fetchJson<ApiListResponse<StoreBrand>>(
+      `/brands?status=ACTIVE&page=${page}&limit=${limit}`,
+      ["brand"],
+    );
+    const rows = (json?.data ?? []).filter((brand) => brand.status === "ACTIVE");
+    brands.push(...rows);
+    if (!json?.meta?.hasNextPage || rows.length === 0) break;
+  }
+
+  return brands;
 }
 
 export async function fetchRelatedStoreProducts(

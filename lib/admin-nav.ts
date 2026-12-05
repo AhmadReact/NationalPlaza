@@ -16,6 +16,7 @@ export type AdminIconName =
   | "reviews"
   | "shipping"
   | "reports"
+  | "seo"
   | "whatsapp"
   | "email"
   | "settings";
@@ -40,6 +41,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     items: [
       { label: "Dashboard", href: "/admin", icon: "dashboard", permission: "REPORTS" },
       { label: "Reports", href: "/admin/reports", icon: "reports", permission: "REPORTS" },
+      { label: "SEO", href: "/admin/seo", icon: "seo", permission: "REPORTS" },
     ],
   },
   {
@@ -146,6 +148,7 @@ const PATH_PERMISSIONS: Array<[string, Permission | null]> = [
   ["/admin/whatsapp", "NOTIFICATIONS"],
   ["/admin/email", "NOTIFICATIONS"],
   ["/admin/reports", "REPORTS"],
+  ["/admin/seo", "REPORTS"],
   ["/admin/users", "USERS"],
   ["/admin/roles", "USERS"],
   ["/admin/customers", "USERS"],

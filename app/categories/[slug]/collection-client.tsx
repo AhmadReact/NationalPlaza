@@ -15,6 +15,7 @@ import {
   type StoreProduct,
 } from "@/app/store/customerAPI";
 import { CollectionFilters } from "@/components/collection-filters";
+import { CollectionPagination } from "@/components/collection-pagination";
 import { CategoryBanners } from "@/components/storefront-banners";
 import { ProductCardSkeleton } from "@/components/product-card";
 import {
@@ -78,11 +79,7 @@ function CollectionView({
   const router = useRouter();
   const pathname = usePathname();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const filterState = { ...state, page: 1 };
-  const useServerSnapshot = catalogStatesEqual(filterState, {
-    ...initialState,
-    page: 1,
-  });
+  const useServerSnapshot = catalogStatesEqual(state, initialState);
 
   const {
     data: categoryResult,
@@ -123,7 +120,7 @@ function CollectionView({
     isError: productsError,
     error: productsErr,
   } = useInfiniteStoreProducts({
-    params: catalogStateToApiParams(filterState, {
+    params: catalogStateToApiParams(state, {
       categoryId,
       status: "ACTIVE",
       limit: COLLECTION_PAGE_SIZE,
@@ -272,6 +269,13 @@ function CollectionView({
                 error={loadError}
                 onLoadMore={loadMore}
               />
+              {filtersActive ? null : (
+                <CollectionPagination
+                  pathname={pathname}
+                  page={state.page}
+                  totalPages={meta?.totalPages ?? 1}
+                />
+              )}
             </>
           )}
         </div>

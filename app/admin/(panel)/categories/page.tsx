@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AdminPageHeader,
@@ -311,6 +311,12 @@ export default function AdminCategoriesPage() {
   const dispatch = useAppDispatch();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get("search");
+    if (!query) return;
+    setSearchInput(query);
+    setSearch(query);
+  }, []);
   const [activeFilter, setActiveFilter] = useState<"" | "true" | "false">("");
   const [homeFilter, setHomeFilter] = useState<"" | "true" | "false">("");
   /** null = expand all by default until the user changes it */

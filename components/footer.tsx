@@ -19,6 +19,7 @@ const columns = [
       { label: "Orders", href: "/account/orders" },
       { label: "Wishlist", href: "/account/wishlist" },
       { label: "Track Order", href: "/track-order" },
+      { label: "Brands", href: "/brands" },
       { label: "Reviews", href: "/#reviews" },
     ],
   },

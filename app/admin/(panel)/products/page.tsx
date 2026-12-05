@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AdminPageHeader,
   AdminPanel,
@@ -33,6 +33,10 @@ import {
   type ProductStatus,
 } from "@/app/admin/(panel)/products/store/productAPI";
 import { useGetBrandsQuery } from "@/app/admin/(panel)/brands/store/brandAPI";
+import {
+  useDraftProductDescriptionMutation,
+  useGetAiDraftStatusQuery,
+} from "@/app/admin/(panel)/seo/store/seoAPI";
 import {
   useGetCategoryAttributesQuery,
   useGetCategoryTreeQuery,
@@ -182,6 +186,12 @@ export default function AdminProductsPage() {
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get("search");
+    if (!query) return;
+    setSearchInput(query);
+    setSearch(query);
+  }, []);
   const [statusFilter, setStatusFilter] = useState<ProductStatus | "">("");
   const [brandFilter, setBrandFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -193,6 +203,11 @@ export default function AdminProductsPage() {
 
   const [dialogMode, setDialogMode] = useState<"create" | "edit" | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const { data: aiDraftStatus } = useGetAiDraftStatusQuery(undefined, {
+    skip: dialogMode !== "edit",
+  });
+  const [draftDescription, draftDescriptionState] =
+    useDraftProductDescriptionMutation();
   const [form, setForm] = useState<ProductFormState>(emptyForm);
   const [slugTouched, setSlugTouched] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -1523,8 +1538,38 @@ export default function AdminProductsPage() {
               </div>
 
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <span className="mb-1.5 flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Description
+                  {editingProduct ? (
+                    <button
+                      type="button"
+                      disabled={
+                        !aiDraftStatus?.configured ||
+                        draftDescriptionState.isLoading
+                      }
+                      title={
+                        aiDraftStatus?.configured
+                          ? "Fill the description from stored specs. Nothing is saved until you save the product."
+                          : "Set OPENAI_API_KEY to enable description drafts."
+                      }
+                      onClick={() => {
+                        void draftDescription(editingProduct.id)
+                          .unwrap()
+                          .then((result) => {
+                            setForm((prev) => ({
+                              ...prev,
+                              description: result.description,
+                            }));
+                          })
+                          .catch(() => undefined);
+                      }}
+                      className="rounded-full border border-brand-900/15 px-3 py-1 text-[11px] font-semibold normal-case tracking-normal text-brand-900 disabled:opacity-50"
+                    >
+                      {draftDescriptionState.isLoading
+                        ? "Drafting…"
+                        : "Draft from specs"}
+                    </button>
+                  ) : null}
                 </span>
                 <textarea
                   value={form.description}
