@@ -1,4 +1,5 @@
 import type { StoreProduct } from "@/app/store/customerAPI";
+import { getProductSearchContent } from "@/lib/product-search-content";
 
 export const SITE_NAME = "National Electronics";
 export const SITE_TAGLINE =
@@ -143,6 +144,9 @@ export function productCanonicalPath(product: StoreProduct): string {
 }
 
 export function productDocumentTitle(product: StoreProduct): string {
+  const tuned = getProductSearchContent(product);
+  if (tuned) return tuned.documentTitle;
+
   const brand = product.brand?.name?.trim();
   const name = product.name.trim();
   const labeled =
@@ -166,6 +170,9 @@ export function categoryMetaDescription(name: string, description?: string | nul
 }
 
 export function productMetaDescription(product: StoreProduct): string {
+  const tuned = getProductSearchContent(product);
+  if (tuned) return truncateText(tuned.metaDescription, 160);
+
   const fromApi = toPlainText(product.description ?? "");
   if (fromApi) return truncateText(fromApi, 160);
 
@@ -245,19 +252,29 @@ export function buildProductJsonLd(
   const images = productImageUrls(origin, product);
   const totalReviews = reviewSummary?.totalReviews ?? 0;
   const averageRating = reviewSummary?.averageRating ?? 0;
+  const tuned = getProductSearchContent(product);
 
   return {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.name,
-    description: productMetaDescription(product),
+    name: tuned?.searchName ?? product.name,
+    description: tuned
+      ? toPlainText(tuned.intro.join(" "))
+      : productMetaDescription(product),
     sku: product.sku || undefined,
     ...productGtin(product.barcode),
     image: images.length > 0 ? images : undefined,
     brand: product.brand?.name
       ? { "@type": "Brand", name: product.brand.name }
       : undefined,
-    category: product.category?.name || undefined,
+    category: tuned?.category || product.category?.name || undefined,
+    additionalProperty: tuned
+      ? tuned.specs.map(([name, value]) => ({
+          "@type": "PropertyValue",
+          name,
+          value,
+        }))
+      : undefined,
     url,
     aggregateRating:
       totalReviews > 0 && Number.isFinite(averageRating)
