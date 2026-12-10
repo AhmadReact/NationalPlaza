@@ -28,8 +28,11 @@ import { ProductBanners } from "@/components/storefront-banners";
 import { PurchaseActions } from "@/components/purchase-actions";
 import { JsonLd } from "@/components/json-ld";
 import { TrackRecentlyViewed } from "@/components/track-recently-viewed";
+import { ProductFacts } from "@/components/product-facts";
+import { getProductSearchContent } from "@/lib/product-search-content";
 import {
   buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
   buildProductJsonLd,
   getSiteUrl,
   noIndexRobots,
@@ -76,10 +79,14 @@ export async function generateMetadata({
   const description = productMetaDescription(product);
   const title = productDocumentTitle(product);
   const canonical = productCanonicalPath(product);
+  const searchContent = getProductSearchContent(product);
   const image =
     product.thumbnail?.url ??
     product.images?.[0]?.url ??
     undefined;
+  const imageAlt = searchContent
+    ? `${searchContent.searchName} 4K Android TV box`
+    : product.thumbnail?.alt || product.name;
 
   return {
     title: { absolute: title },
@@ -91,9 +98,7 @@ export async function generateMetadata({
       title,
       description,
       url: canonical,
-      ...(image
-        ? { images: [{ url: image, alt: product.thumbnail?.alt || product.name }] }
-        : {}),
+      ...(image ? { images: [{ url: image, alt: imageAlt }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
@@ -123,7 +128,15 @@ export default async function ProductPage({ params }: PageProps) {
   const categoryId = product.category?.slug || product.category?.id || "";
   const categoryName = product.category?.name || "Products";
   const { price, oldPrice, discount } = getProductPricing(product);
-  const detail = buildDetailContent(product);
+  const searchContent = getProductSearchContent(product);
+  const baseDetail = buildDetailContent(product);
+  const detail = searchContent
+    ? {
+        intro: searchContent.intro,
+        specs:
+          baseDetail.specs.length > 0 ? baseDetail.specs : searchContent.specs,
+      }
+    : baseDetail;
   const galleryImages = getProductGalleryImages(product);
   const playableVideo = product.video
     ? await playableEmbedUrl(product.video)
@@ -144,11 +157,17 @@ export default async function ProductPage({ params }: PageProps) {
   return (
     <>
       <JsonLd data={buildProductJsonLd(origin, product, reviewSummary)} />
+      {searchContent ? (
+        <JsonLd data={buildFaqJsonLd(searchContent.faqs)} />
+      ) : null}
       <JsonLd
         data={buildBreadcrumbJsonLd(origin, [
           { name: "Home", path: "/" },
           { name: categoryName, path: categoryPath },
-          { name: product.name, path: productCanonicalPath(product) },
+          {
+            name: searchContent?.searchName ?? product.name,
+            path: productCanonicalPath(product),
+          },
         ])}
       />
       <Header />
@@ -172,7 +191,9 @@ export default async function ProductPage({ params }: PageProps) {
               {categoryName}
             </Link>
             <Crumb />
-            <span className="font-semibold text-brand-950">{product.name}</span>
+            <span className="font-semibold text-brand-950">
+              {searchContent?.searchName ?? product.name}
+            </span>
           </nav>
         </div>
 
@@ -183,7 +204,7 @@ export default async function ProductPage({ params }: PageProps) {
             discount={discount}
             badge={product.isFeatured ? "Featured" : undefined}
             images={galleryImages}
-            productName={product.name}
+            productName={searchContent?.searchName ?? product.name}
             video={
               product.video && playableVideo
                 ? {
@@ -205,11 +226,13 @@ export default async function ProductPage({ params }: PageProps) {
                   {product.brand.name}
                 </Link>
               ) : null}
-              <span className="text-xs text-slate-400">{categoryName}</span>
+              <span className="text-xs text-slate-400">
+                {searchContent?.category ?? categoryName}
+              </span>
             </div>
 
             <h1 className="mt-3 font-display text-2xl font-extrabold leading-tight tracking-tight text-brand-950 sm:text-3xl">
-              {product.name}
+              {searchContent?.searchName ?? product.name}
             </h1>
 
             {product.sku && (
@@ -313,8 +336,20 @@ export default async function ProductPage({ params }: PageProps) {
           <DetailTabs intro={detail.intro} specs={detail.specs} />
         </div>
 
+        {searchContent ? (
+          <ProductFacts
+            specsHeading={`${searchContent.searchName} specifications`}
+            faqHeading={`${searchContent.searchName} price in Pakistan`}
+            specs={detail.specs}
+            faqs={searchContent.faqs}
+          />
+        ) : null}
+
         <div className="mx-auto max-w-7xl px-4 pb-10">
-          <ProductReviews productId={product.id} productName={product.name} />
+          <ProductReviews
+            productId={product.id}
+            productName={searchContent?.searchName ?? product.name}
+          />
         </div>
 
         {related.length > 0 && (
