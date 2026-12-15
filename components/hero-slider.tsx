@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { heroSlides } from "@/lib/data";
 import { ApplianceArt } from "./appliance-art";
 import {
@@ -11,6 +11,42 @@ import type { Banner } from "@/app/admin/(panel)/banners/store/bannerAPI";
 
 const AUTOPLAY_MS = 5000;
 
+/**
+ * One frame for every slide: 1080×1350 on phones, 1920×900 from the sm breakpoint.
+ * Width shrinks on a short window so the whole picture stays on screen.
+ * Keep these ratios in sync with lib/hero-banner-spec.ts.
+ */
+const heroFrameClass =
+  "relative mx-auto aspect-[1080/1350] w-[min(100%,calc((100svh-var(--site-header-height,9.625rem))*1080/1350))] overflow-hidden sm:aspect-[1920/900] sm:w-[min(100%,calc((100svh-var(--site-header-height,9.625rem))*1920/900))]";
+
+const heroSkeletonClass = `${heroFrameClass} bg-zinc-950`;
+
+const heroImageClass = "absolute inset-0 h-full w-full object-contain object-center";
+
+function useSiteHeaderHeight() {
+  useLayoutEffect(() => {
+    const header = document.querySelector("header");
+    if (!header) return;
+
+    const apply = () => {
+      const height = Math.ceil(header.getBoundingClientRect().height);
+      document.documentElement.style.setProperty(
+        "--site-header-height",
+        `${height}px`,
+      );
+    };
+
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(header);
+    window.addEventListener("resize", apply);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", apply);
+    };
+  }, []);
+}
+
 export function HeroSlider({
   initialBanners = [],
 }: {
@@ -20,11 +56,12 @@ export function HeroSlider({
   const banners = (data?.data ?? initialBanners).filter(
     (banner) => banner.imageUrl,
   );
+  useSiteHeaderHeight();
 
   if (isLoading && banners.length === 0) {
     return (
       <section aria-label="Special offers" className="relative">
-        <div className="h-[540px] animate-pulse bg-zinc-950 sm:h-[600px] lg:h-[640px]" />
+        <div className={`${heroSkeletonClass} animate-pulse`} />
       </section>
     );
   }
@@ -54,7 +91,7 @@ function HeroBannerImage({
       <img
         src={desktop}
         alt={alt}
-        className="block h-auto w-full"
+        className={heroImageClass}
         fetchPriority={priority ? "high" : "auto"}
       />
     );
@@ -66,17 +103,44 @@ function HeroBannerImage({
       <img
         src={mobile}
         alt={alt}
-        className="block h-auto w-full sm:hidden"
+        className={`${heroImageClass} sm:hidden`}
         fetchPriority={priority ? "high" : "auto"}
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={desktop}
         alt=""
-        className="hidden h-auto w-full sm:block"
+        className={`${heroImageClass} hidden sm:block`}
         fetchPriority={priority ? "high" : "auto"}
       />
     </>
+  );
+}
+
+/**
+ * Soft blurred copy of the current banner behind the sharp one. Banners that are
+ * not exactly the recommended size get blended edges instead of black bars.
+ */
+function HeroBackdrop({ banner }: { banner: Banner }) {
+  const desktop = banner.imageUrl;
+  const mobile = banner.mobileImageUrl;
+  if (!desktop) return null;
+
+  const blurClass =
+    "pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-80 blur-3xl saturate-150";
+
+  return (
+    <div aria-hidden className="absolute inset-0 bg-black">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={mobile ?? desktop}
+        alt=""
+        className={`${blurClass} sm:hidden`}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={desktop} alt="" className={`${blurClass} hidden sm:block`} />
+      <div className="absolute inset-0 bg-black/20" />
+    </div>
   );
 }
 
@@ -114,17 +178,26 @@ function CmsHeroSlider({ banners }: { banners: Banner[] }) {
   }
 
   return (
-    <section aria-label="Special offers" className="relative">
-      <div className="relative overflow-hidden bg-black">
+    <section
+      aria-label="Special offers"
+      className="relative overflow-hidden bg-black"
+    >
+      <HeroBackdrop banner={banners[index] ?? banners[0]} />
+      <div className={heroFrameClass}>
         {banners.map((banner, i) =>
           i === index ? (
-            <BannerLink key={banner.id} banner={banner} className="block w-full">
+            <BannerLink
+              key={banner.id}
+              banner={banner}
+              className="absolute inset-0 block animate-[hero-fade_0.5s_ease-out]"
+            >
               <HeroBannerImage banner={banner} priority={i === 0} />
             </BannerLink>
           ) : null,
         )}
+      </div>
 
-        {count > 1 ? (
+      {count > 1 ? (
           <>
             <button
               type="button"
@@ -183,7 +256,6 @@ function CmsHeroSlider({ banners }: { banners: Banner[] }) {
             </div>
           </>
         ) : null}
-      </div>
     </section>
   );
 }

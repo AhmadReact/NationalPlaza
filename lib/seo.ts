@@ -7,7 +7,7 @@ export const SITE_TAGLINE =
 export const SITE_TITLE = `${SITE_NAME} | Home Appliances in Pakistan`;
 export const SITE_DESCRIPTION =
   "Shop air conditioners, refrigerators, air coolers, and LED TVs at National Electronics in Arifwala. Paid delivery across Punjab since 1946.";
-export const SITE_EMAIL = "info@nationalelectronics.pk";
+export const SITE_EMAIL = "info@nationaleshop.com";
 export const SITE_PHONE = "+92-334-4376840";
 
 const DEFAULT_SITE_URL = "https://nationaleshop.com";
