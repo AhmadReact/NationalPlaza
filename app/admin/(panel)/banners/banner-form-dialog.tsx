@@ -17,6 +17,12 @@ import {
   type BannerPlacement,
   type BannerWriteInput,
 } from "@/app/admin/(panel)/banners/store/bannerAPI";
+import {
+  HERO_DESKTOP_BANNER,
+  HERO_MOBILE_BANNER,
+  bannerMatchesFrame,
+  formatBannerSize,
+} from "@/lib/hero-banner-spec";
 
 type FormState = {
   title: string;
@@ -151,6 +157,99 @@ export type BannerFormSubmitPayload = {
   removeMobile: boolean;
 };
 
+function useImageSize(src: string | null) {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!src) {
+      setSize(null);
+      return;
+    }
+    let cancelled = false;
+    const image = new Image();
+    image.onload = () => {
+      if (!cancelled) {
+        setSize({ width: image.naturalWidth, height: image.naturalHeight });
+      }
+    };
+    image.onerror = () => {
+      if (!cancelled) setSize(null);
+    };
+    image.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return size;
+}
+
+function HeroSizeGuide({
+  desktopSize,
+  mobileSize,
+}: {
+  desktopSize: { width: number; height: number } | null;
+  mobileSize: { width: number; height: number } | null;
+}) {
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+      <p className="font-semibold">
+        Any size works. The homepage always shows the whole picture and fills
+        the empty sides with a soft blur of the same banner.
+      </p>
+      <p className="mt-1 text-xs leading-relaxed">
+        For the sharpest result with no blurred sides, use these exact sizes:
+      </p>
+      <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
+        <li>
+          Desktop:{" "}
+          <strong>{formatBannerSize(HERO_DESKTOP_BANNER)} px</strong>. This is
+          the wide homepage slide.
+        </li>
+        <li>
+          Mobile:{" "}
+          <strong>{formatBannerSize(HERO_MOBILE_BANNER)} px</strong>. Optional.
+          Use it so the headline stays readable on a phone.
+        </li>
+      </ul>
+      <SizeMatch
+        actual={desktopSize}
+        target={HERO_DESKTOP_BANNER}
+        label="Desktop file"
+      />
+      <SizeMatch
+        actual={mobileSize}
+        target={HERO_MOBILE_BANNER}
+        label="Mobile file"
+      />
+    </div>
+  );
+}
+
+function SizeMatch({
+  actual,
+  target,
+  label,
+}: {
+  actual: { width: number; height: number } | null;
+  target: { width: number; height: number };
+  label: string;
+}) {
+  if (!actual) return null;
+  const matches = bannerMatchesFrame(actual, target);
+  return (
+    <p
+      className={`mt-2 text-xs leading-relaxed ${matches ? "text-emerald-800" : "text-amber-950"}`}
+    >
+      {matches
+        ? `${label} is ${formatBannerSize(actual)} and matches this frame.`
+        : `${label} is ${formatBannerSize(actual)}. It will show fully with blurred sides. Export it at ${formatBannerSize(target)} to fill the slide edge to edge.`}
+    </p>
+  );
+}
+
 export function BannerFormDialog({
   mode,
   banner,
@@ -222,6 +321,8 @@ export function BannerFormDialog({
   const desktopSrc = desktopPreview ?? banner?.imageUrl ?? null;
   const mobileSrc =
     mobilePreview ?? (form.removeMobile ? null : banner?.mobileImageUrl ?? null);
+  const desktopSize = useImageSize(desktopSrc);
+  const mobileSize = useImageSize(mobileSrc);
 
   function setImageFile(field: "desktopFile" | "mobileFile", file: File | null) {
     if (file) {
@@ -592,14 +693,23 @@ export function BannerFormDialog({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <span className={labelClass}>Desktop image *</span>
+                <span className={labelClass}>
+                  Desktop image *
+                  {form.placement === "HOME_HERO"
+                    ? ` · ${formatBannerSize(HERO_DESKTOP_BANNER)}`
+                    : ""}
+                </span>
                 <div className="flex items-start gap-3">
                   {desktopSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={desktopSrc}
                       alt=""
-                      className="h-16 w-24 rounded-xl border border-slate-100 object-cover"
+                      className={
+                        form.placement === "HOME_HERO"
+                          ? "aspect-[1920/900] w-36 rounded-xl border border-slate-100 bg-black object-contain"
+                          : "h-16 w-24 rounded-xl border border-slate-100 object-cover"
+                      }
                     />
                   ) : (
                     <span className="grid h-16 w-24 place-items-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-[11px] text-slate-400">
@@ -617,14 +727,23 @@ export function BannerFormDialog({
                 </div>
               </div>
               <div>
-                <span className={labelClass}>Mobile image</span>
+                <span className={labelClass}>
+                  Mobile image
+                  {form.placement === "HOME_HERO"
+                    ? ` · ${formatBannerSize(HERO_MOBILE_BANNER)}`
+                    : ""}
+                </span>
                 <div className="flex items-start gap-3">
                   {mobileSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={mobileSrc}
                       alt=""
-                      className="h-16 w-16 rounded-xl border border-slate-100 object-cover"
+                      className={
+                        form.placement === "HOME_HERO"
+                          ? "aspect-[1080/1350] w-14 rounded-xl border border-slate-100 bg-black object-contain"
+                          : "h-16 w-16 rounded-xl border border-slate-100 object-cover"
+                      }
                     />
                   ) : (
                     <span className="grid h-16 w-16 place-items-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-[11px] text-slate-400">
@@ -663,11 +782,14 @@ export function BannerFormDialog({
                 </div>
               </div>
             </div>
-            <p className="text-xs leading-relaxed text-slate-500">
-              {form.placement === "HOME_HERO"
-                ? "Hero shows the full image with no crop. Use about 1920×900 (2:1). Add a mobile image (~768×960) so text stays readable on phones."
-                : "JPEG, PNG, WebP, GIF, or SVG. Max 5MB. Prefer a matching aspect ratio so the image is not cropped."}
-            </p>
+            {form.placement === "HOME_HERO" ? (
+              <HeroSizeGuide desktopSize={desktopSize} mobileSize={mobileSize} />
+            ) : (
+              <p className="text-xs leading-relaxed text-slate-500">
+                JPEG, PNG, WebP, GIF, or SVG. Max 5MB. Prefer a matching aspect
+                ratio so the image is not cropped.
+              </p>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="block">

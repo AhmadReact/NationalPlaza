@@ -14,7 +14,7 @@ const faqs = [
     id: "location",
     question: "Where is National Electronics?",
     answer:
-      "National Electronics is at Thana Bazar, Arifwala, Pakistan. Call or WhatsApp +92 334 4376840, or email info@nationalelectronics.pk.",
+      "National Electronics is at Thana Bazar, Arifwala, Pakistan. Call or WhatsApp +92 334 4376840, or email info@nationaleshop.com.",
   },
   {
     id: "delivery",

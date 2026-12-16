@@ -109,9 +109,9 @@ export function Header() {
               <PhoneIcon className="h-3.5 w-3.5" />
               +92 334 4376840
             </a>
-            <a href="mailto:info@nationalelectronics.pk" className="hidden items-center gap-1.5 transition-colors hover:text-gold-300 md:flex">
+            <a href="mailto:info@nationaleshop.com" className="hidden items-center gap-1.5 transition-colors hover:text-gold-300 md:flex">
               <MailIcon className="h-3.5 w-3.5" />
-              info@nationalelectronics.pk
+              info@nationaleshop.com
             </a>
           </div>
         </div>

@@ -119,10 +119,10 @@ export default function TermsOfServicePage() {
           <li>
             <span className="font-bold text-brand-950">Email: </span>
             <a
-              href="mailto:info@nationalelectronics.pk"
+              href="mailto:info@nationaleshop.com"
               className="text-brand-700 hover:underline"
             >
-              info@nationalelectronics.pk
+              info@nationaleshop.com
             </a>
           </li>
           <li>

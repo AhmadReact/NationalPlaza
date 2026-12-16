@@ -88,10 +88,10 @@ export function PolicyShell({
                   Email
                 </p>
                 <a
-                  href="mailto:info@nationalelectronics.pk"
+                  href="mailto:info@nationaleshop.com"
                   className="mt-1 block text-gold-300 hover:text-gold-200"
                 >
-                  info@nationalelectronics.pk
+                  info@nationaleshop.com
                 </a>
               </li>
             </ul>

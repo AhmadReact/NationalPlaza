@@ -1,6 +1,7 @@
 import {
   fetchAllActiveStoreProducts,
 } from "@/app/store/storefrontServer";
+import { getProductSearchContent } from "@/lib/product-search-content";
 import {
   absoluteAssetUrl,
   getSiteUrl,
@@ -42,16 +43,21 @@ function itemXml(origin: string, product: StoreProduct): string | null {
   const link = `${origin}/products/${product.slug || product.id}`;
   const gtin = merchantGtin(product.barcode);
   const brand = product.brand?.name?.trim();
+  const tuned = getProductSearchContent(product);
   return [
     "<item>",
     `<g:id>${xml(id)}</g:id>`,
-    `<g:title>${xml(product.name)}</g:title>`,
+    `<g:title>${xml(tuned?.searchName ?? product.name)}</g:title>`,
     `<g:description>${xml(productMetaDescription(product))}</g:description>`,
     `<g:link>${xml(link)}</g:link>`,
     `<g:image_link>${xml(absoluteAssetUrl(origin, image))}</g:image_link>`,
     `<g:availability>${product.stock > 0 ? "in_stock" : "out_of_stock"}</g:availability>`,
     `<g:price>${xml(price)}</g:price>`,
     brand ? `<g:brand>${xml(brand)}</g:brand>` : "",
+    tuned ? `<g:product_type>${xml(tuned.category)}</g:product_type>` : "",
+    tuned
+      ? `<g:google_product_category>${xml(tuned.googleProductCategory)}</g:google_product_category>`
+      : "",
     "<g:condition>new</g:condition>",
     gtin ? `<g:gtin>${xml(gtin)}</g:gtin>` : "",
     "</item>",

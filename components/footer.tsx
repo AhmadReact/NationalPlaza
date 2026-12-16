@@ -82,10 +82,10 @@ export function Footer() {
             <li>
               <span className="font-semibold text-white/90">Email:</span>{" "}
               <a
-                href="mailto:info@nationalelectronics.pk"
+                href="mailto:info@nationaleshop.com"
                 className="hover:text-gold-300 transition-colors"
               >
-                info@nationalelectronics.pk
+                info@nationaleshop.com
               </a>
             </li>
           </ul>
