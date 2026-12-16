@@ -26,6 +26,7 @@ import { dashboardApi } from "@/app/admin/(panel)/store/dashboardAPI";
 import { seoApi } from "@/app/admin/(panel)/seo/store/seoAPI";
 import { deliveryApi } from "@/app/admin/(panel)/delivery-methods/store/deliveryAPI";
 import { storeSettingsApi } from "@/app/admin/(panel)/settings/store/storeSettingsAPI";
+import { taskApi } from "@/app/admin/(panel)/tasks/store/taskAPI";
 import { accountApi } from "@/app/store/accountAPI";
 import { customerApi } from "@/app/store/customerAPI";
 import { cartApi } from "@/app/store/cartAPI";
@@ -74,6 +75,7 @@ const rootReducer = combineReducers({
   [seoApi.reducerPath]: seoApi.reducer,
   [deliveryApi.reducerPath]: deliveryApi.reducer,
   [storeSettingsApi.reducerPath]: storeSettingsApi.reducer,
+  [taskApi.reducerPath]: taskApi.reducer,
   [customerApi.reducerPath]: customerApi.reducer,
   [accountApi.reducerPath]: accountApi.reducer,
   [cartApi.reducerPath]: cartApi.reducer,
@@ -113,6 +115,7 @@ export const makeStore = () => {
         seoApi.middleware,
         deliveryApi.middleware,
         storeSettingsApi.middleware,
+        taskApi.middleware,
         customerApi.middleware,
         accountApi.middleware,
         cartApi.middleware,

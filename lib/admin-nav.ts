@@ -19,6 +19,7 @@ export type AdminIconName =
   | "seo"
   | "whatsapp"
   | "email"
+  | "tasks"
   | "settings";
 
 export type AdminNavItem = {
@@ -103,6 +104,13 @@ export const adminNavGroups: AdminNavGroup[] = [
     ],
   },
   {
+    id: "team",
+    label: "Team",
+    items: [
+      { label: "Tasks", href: "/admin/tasks", icon: "tasks", permission: "TASKS" },
+    ],
+  },
+  {
     id: "access",
     label: "Access",
     items: [
@@ -147,6 +155,7 @@ const PATH_PERMISSIONS: Array<[string, Permission | null]> = [
   ["/admin/reviews", "REVIEWS"],
   ["/admin/whatsapp", "NOTIFICATIONS"],
   ["/admin/email", "NOTIFICATIONS"],
+  ["/admin/tasks", "TASKS"],
   ["/admin/reports", "REPORTS"],
   ["/admin/seo", "REPORTS"],
   ["/admin/users", "USERS"],
