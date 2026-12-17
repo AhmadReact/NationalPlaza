@@ -7,6 +7,7 @@ export const PERMISSIONS = [
   "REVIEWS",
   "INVENTORY",
   "NOTIFICATIONS",
+  "TASKS",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -41,6 +42,7 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   REVIEWS: "Review moderation",
   INVENTORY: "Inventory & warehouses",
   NOTIFICATIONS: "Notifications, WhatsApp & email",
+  TASKS: "Task tracking (board, assignments & comments)",
 };
 
 export const PERMISSION_SHORT_LABEL: Record<Permission, string> = {
@@ -52,6 +54,7 @@ export const PERMISSION_SHORT_LABEL: Record<Permission, string> = {
   REVIEWS: "Reviews",
   INVENTORY: "Inventory",
   NOTIFICATIONS: "Notifications",
+  TASKS: "Tasks",
 };
 
 const STAFF_PERMISSIONS: Permission[] = [
@@ -60,6 +63,7 @@ const STAFF_PERMISSIONS: Permission[] = [
   "INVENTORY",
   "COUPONS",
   "NOTIFICATIONS",
+  "TASKS",
 ];
 
 export function isPermission(value: string): value is Permission {
