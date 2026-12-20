@@ -1,4 +1,4 @@
-export const META_PIXEL_ID = "1709579017415824";
+export const META_PIXEL_ID = "1704797734634796";
 export const META_PIXEL_CURRENCY = "PKR";
 
 type MetaPixelParams = Record<string, unknown>;
