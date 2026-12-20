@@ -7,6 +7,7 @@ import {
   setGuestToken,
 } from "@/lib/cart/guestToken";
 import { getFetchErrorMessage } from "@/lib/api/errorMessage";
+import { META_PIXEL_CURRENCY, trackMetaEvent } from "@/lib/meta-pixel";
 import { toast } from "@/lib/store/snackbarSlice";
 
 export type AddToCartArgs = {
@@ -50,6 +51,21 @@ type AppThunkDispatch = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (action: any): any;
 };
+
+function trackAddToCart(cart: Cart, productId: string, quantity: number) {
+  const item = cart.items.find((entry) => entry.productId === productId);
+  const unitPrice =
+    item?.unitPrice ?? item?.product.salePrice ?? item?.product.price ?? 0;
+
+  trackMetaEvent("AddToCart", {
+    content_ids: [productId],
+    content_name: item?.product.name,
+    content_type: "product",
+    contents: [{ id: productId, quantity }],
+    value: unitPrice * quantity,
+    currency: META_PIXEL_CURRENCY,
+  });
+}
 
 async function ensureGuestToken(dispatch: AppThunkDispatch): Promise<string> {
   const existing = getGuestToken();
@@ -127,6 +143,7 @@ export const addToCart = createAsyncThunk<
           if (!silentSuccess) {
             dispatch(toast.success("Added to cart"));
           }
+          trackAddToCart(result.data.data, productId, quantity);
           return result.data.data;
         }
 
@@ -144,6 +161,7 @@ export const addToCart = createAsyncThunk<
       if (!silentSuccess) {
         dispatch(toast.success("Added to cart"));
       }
+      trackAddToCart(cart, productId, quantity);
       return cart;
     } catch (error) {
       const message =

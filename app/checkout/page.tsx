@@ -34,6 +34,7 @@ import {
 import { CheckoutOtpModal } from "@/components/checkout-otp-modal";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { MetaTrack } from "@/components/meta-track";
 import { clearGuestToken, getGuestToken } from "@/lib/cart/guestToken";
 import { saveLastPlacedOrder } from "@/lib/order/lastOrder";
 import { formatPrice } from "@/lib/data";
@@ -44,6 +45,7 @@ import {
   CHECKOUT_PHONE_LABEL,
   isValidCheckoutPhone,
 } from "@/lib/phone";
+import { META_PIXEL_CURRENCY } from "@/lib/meta-pixel";
 import { toast } from "@/lib/store/snackbarSlice";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import {
@@ -696,6 +698,22 @@ export default function CheckoutPage() {
 
   return (
     <>
+      <MetaTrack
+        eventName="InitiateCheckout"
+        enabled={Boolean(cart && (cart.items?.length ?? 0) > 0)}
+        params={{
+          content_ids: cart?.items.map((item) => item.productId) ?? [],
+          contents:
+            cart?.items.map((item) => ({
+              id: item.productId,
+              quantity: item.quantity,
+              item_price: item.unitPrice,
+            })) ?? [],
+          num_items: cart?.itemCount ?? 0,
+          value: cart?.subtotal ?? 0,
+          currency: META_PIXEL_CURRENCY,
+        }}
+      />
       <Header />
       <main className="flex-1 bg-gradient-to-b from-slate-50 to-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:py-14">

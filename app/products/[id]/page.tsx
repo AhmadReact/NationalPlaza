@@ -28,6 +28,8 @@ import { ProductBanners } from "@/components/storefront-banners";
 import { PurchaseActions } from "@/components/purchase-actions";
 import { JsonLd } from "@/components/json-ld";
 import { TrackRecentlyViewed } from "@/components/track-recently-viewed";
+import { MetaTrack } from "@/components/meta-track";
+import { META_PIXEL_CURRENCY } from "@/lib/meta-pixel";
 import { ProductFacts } from "@/components/product-facts";
 import { getProductSearchContent } from "@/lib/product-search-content";
 import {
@@ -290,6 +292,17 @@ export default async function ProductPage({ params }: PageProps) {
 
             <div className="mt-6">
               <TrackRecentlyViewed productId={product.id} />
+              <MetaTrack
+                eventName="ViewContent"
+                params={{
+                  content_ids: [product.id],
+                  content_name: searchContent?.searchName ?? product.name,
+                  content_category: product.category?.name,
+                  content_type: "product",
+                  value: price,
+                  currency: META_PIXEL_CURRENCY,
+                }}
+              />
               <PurchaseActions
                 productId={product.id}
                 inStock={inStock}

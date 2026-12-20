@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { FooterPopularCategories } from "@/components/footer-popular-categories";
+import { SocialLinks } from "@/components/social-links";
 
 const columns = [
   {
@@ -21,6 +22,7 @@ const columns = [
       { label: "Track Order", href: "/track-order" },
       { label: "Brands", href: "/brands" },
       { label: "Reviews", href: "/#reviews" },
+      { label: "Product videos", href: "/#youtube-reviews" },
     ],
   },
 ];
@@ -89,6 +91,14 @@ export function Footer() {
               </a>
             </li>
           </ul>
+          <div className="mt-6">
+            <p className="text-xs font-bold uppercase tracking-widest text-gold-400">
+              Follow us
+            </p>
+            <div className="mt-3">
+              <SocialLinks />
+            </div>
+          </div>
         </div>
 
           <FooterPopularCategories />

@@ -3,6 +3,7 @@ import {
   flattenCategoryTree,
 } from "@/app/store/storefrontServer";
 import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl } from "@/lib/seo";
+import { SOCIAL_LINKS } from "@/lib/social";
 
 export const revalidate = 3600;
 
@@ -38,6 +39,9 @@ export async function GET() {
     `- [Return and refund policy](${origin}/policies/refund-policy)`,
     `- [Privacy policy](${origin}/policies/privacy-policy)`,
     `- [Terms of service](${origin}/policies/terms-of-service)`,
+    "",
+    "## Social",
+    ...SOCIAL_LINKS.map((link) => `- [${link.label}](${link.href})`),
     "",
     `Product pages are listed in ${origin}/sitemap.xml.`,
     "",

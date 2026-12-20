@@ -24,6 +24,7 @@ import {
 } from "@/app/store/customerAPI";
 import { ApplianceArt } from "@/components/appliance-art";
 import { BrandLogo } from "@/components/brand-logo";
+import { SocialLinks } from "@/components/social-links";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 
 const fallbackNavLinks = [
@@ -36,6 +37,7 @@ const fallbackNavLinks = [
 const staticLinks = [
   { label: "Why Us", href: "/#why-us" },
   { label: "Reviews", href: "/#reviews" },
+  { label: "Videos", href: "/#youtube-reviews" },
 ];
 
 function hasFineHover() {
@@ -105,6 +107,9 @@ export function Header() {
             <span className="sm:hidden">Punjab delivery</span>
           </p>
           <div className="flex items-center gap-4">
+            <div className="hidden md:block">
+              <SocialLinks size="sm" />
+            </div>
             <a href="tel:+923344376840" className="flex items-center gap-1.5 transition-colors hover:text-gold-300">
               <PhoneIcon className="h-3.5 w-3.5" />
               +92 334 4376840
@@ -230,6 +235,12 @@ export function Header() {
                 </Link>
               </li>
             ))}
+            <li className="border-t border-white/10 px-4 py-4 md:hidden">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-gold-300">
+                Follow us
+              </p>
+              <SocialLinks size="sm" />
+            </li>
             <li className="lg:hidden">
               {isAuthenticated ? (
                 <>

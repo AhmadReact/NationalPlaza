@@ -9,7 +9,16 @@ import { HomePromoBanners } from "@/components/storefront-banners";
 import { HomeProducts } from "@/components/home-products";
 import { Testimonials } from "@/components/testimonials";
 import { TrustStrip } from "@/components/trust-strip";
-import { fetchHomePage, fetchStoreBanners } from "@/app/store/storefrontServer";
+import { YoutubeReviews } from "@/components/youtube-reviews";
+import { JsonLd } from "@/components/json-ld";
+import {
+  fetchHomePage,
+  fetchStoreBanners,
+  fetchStorefrontReviews,
+} from "@/app/store/storefrontServer";
+import { fetchYoutubeReviews } from "@/lib/youtube-reviews";
+import { getSiteUrl } from "@/lib/seo";
+import { youtubeWatchUrl } from "@/lib/social";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -17,17 +26,50 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [heroBanners, promoBanners, home] = await Promise.all([
-    fetchStoreBanners("HOME_HERO").catch(() => []),
-    fetchStoreBanners("HOME_PROMO").catch(() => []),
-    fetchHomePage().catch(() => null),
-  ]);
+  const [heroBanners, promoBanners, home, youtubeReviews, reviewFeed] =
+    await Promise.all([
+      fetchStoreBanners("HOME_HERO").catch(() => []),
+      fetchStoreBanners("HOME_PROMO").catch(() => []),
+      fetchHomePage().catch(() => null),
+      fetchYoutubeReviews(),
+      fetchStorefrontReviews(),
+    ]);
+  const origin = getSiteUrl();
 
   return (
     <>
+      {youtubeReviews.length > 0 ? (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: "National Electronics product reviews",
+            itemListElement: youtubeReviews.map((video, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              item: {
+                "@type": "VideoObject",
+                name: video.title,
+                url: youtubeWatchUrl(video.id),
+                embedUrl: `https://www.youtube-nocookie.com/embed/${video.id}`,
+                thumbnailUrl: `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`,
+                uploadDate: video.publishedAt || undefined,
+                publisher: { "@id": `${origin}/#organization` },
+              },
+            })),
+          }}
+        />
+      ) : null}
       <Header />
       <main className="flex-1">
         <HeroSlider initialBanners={heroBanners} />
+        <Categories initialCategories={home?.categories ?? []} />
+        <HomePromoBanners initialBanners={promoBanners} />
+        <HomeProducts initialPage={home} />
+        <BrandsMarquee />
+        <Heritage />
+        <Testimonials feed={reviewFeed} />
+        <YoutubeReviews videos={youtubeReviews} />
         <section className="border-b border-slate-200 bg-white">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-brand-950 sm:text-3xl">
@@ -57,12 +99,6 @@ export default async function Home() {
           </div>
         </section>
         <TrustStrip />
-        <Categories initialCategories={home?.categories ?? []} />
-        <HomePromoBanners initialBanners={promoBanners} />
-        <HomeProducts initialPage={home} />
-        <BrandsMarquee />
-        <Heritage />
-        <Testimonials />
       </main>
       <Footer />
     </>
