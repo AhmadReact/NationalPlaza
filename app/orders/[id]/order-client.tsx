@@ -24,6 +24,7 @@ import { clientApiUrl } from "@/lib/api/clientBase";
 import { getFetchErrorMessage, isNotFoundError } from "@/lib/api/errorMessage";
 import { formatPrice } from "@/lib/data";
 import { maskEmail, resolveOrderNotifyEmail } from "@/lib/email";
+import { META_PIXEL_CURRENCY, trackMetaEvent } from "@/lib/meta-pixel";
 import { readLastPlacedOrder } from "@/lib/order/lastOrder";
 import {
   canCustomerCancel,
@@ -112,6 +113,36 @@ export default function OrderClient({ id }: { id: string }) {
       block: "start",
     });
   }, [order]);
+
+  useEffect(() => {
+    if (!placed || !order) return;
+
+    const storageKey = `metaPurchase:${order.id}`;
+    try {
+      if (window.sessionStorage.getItem(storageKey)) return;
+      window.sessionStorage.setItem(storageKey, "1");
+    } catch {
+      // Continue even if storage is unavailable.
+    }
+
+    trackMetaEvent(
+      "Purchase",
+      {
+        content_ids: order.items.map((item) => item.productId),
+        contents: order.items.map((item) => ({
+          id: item.productId,
+          quantity: item.quantity,
+          item_price: item.unitPrice,
+        })),
+        content_type: "product",
+        num_items: order.items.reduce((sum, item) => sum + item.quantity, 0),
+        value: order.total,
+        currency: META_PIXEL_CURRENCY,
+        order_id: order.orderNumber,
+      },
+      { eventID: order.id },
+    );
+  }, [order, placed]);
 
   const downloadInvoice = async () => {
     if (!canDownloadInvoice || !accessToken || !order) return;

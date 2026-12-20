@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SocialLinks } from "@/components/social-links";
 
 export function PolicyShell({
   title,
@@ -103,6 +104,14 @@ export function PolicyShell({
             >
               Message on WhatsApp
             </a>
+            <div className="mt-6">
+              <p className="text-xs font-semibold uppercase tracking-widest text-white/40">
+                Follow us
+              </p>
+              <div className="mt-3">
+                <SocialLinks />
+              </div>
+            </div>
           </div>
         </aside>
       </div>

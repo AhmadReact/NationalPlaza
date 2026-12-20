@@ -1,5 +1,6 @@
 import type { StoreProduct } from "@/app/store/customerAPI";
 import { getProductSearchContent } from "@/lib/product-search-content";
+import { SOCIAL_PROFILE_URLS } from "@/lib/social";
 
 export const SITE_NAME = "National Electronics";
 export const SITE_TAGLINE =
@@ -69,6 +70,7 @@ export function buildSiteGraphJsonLd(origin: string) {
         email: SITE_EMAIL,
         telephone: SITE_PHONE,
         foundingDate: "1946",
+        sameAs: SOCIAL_PROFILE_URLS,
         contactPoint: {
           "@type": "ContactPoint",
           telephone: SITE_PHONE,

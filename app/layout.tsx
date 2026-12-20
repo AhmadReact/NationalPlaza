@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Sora } from "next/font/google";
 import { StoreProvider } from "@/lib/store/provider";
 import { JsonLd } from "@/components/json-ld";
+import { MetaPixel } from "@/components/meta-pixel";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -72,6 +73,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <JsonLd data={buildSiteGraphJsonLd(siteUrl)} />
+        <MetaPixel />
         <StoreProvider>{children}</StoreProvider>
       </body>
     </html>

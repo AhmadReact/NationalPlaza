@@ -58,13 +58,6 @@ export interface HeroSlide {
   stat: { value: string; label: string };
 }
 
-export interface Testimonial {
-  name: string;
-  title: string;
-  quote: string;
-  date: string;
-}
-
 /** Visible ISO code. "Rs." is shared with India, and Google renders that as ₹. */
 export function formatPrice(value: number): string {
   const amount = new Intl.NumberFormat("en-PK", {
@@ -472,51 +465,6 @@ export const ledTvs: Product[] = [
     art: "tv",
     tint: "from-blue-100 to-cyan-50",
     badge: "Hot Deal",
-  },
-];
-
-export const testimonials: Testimonial[] = [
-  {
-    name: "Muhammad Irfan",
-    title: "Honest dealing, no hidden charges",
-    quote:
-      "I purchased a Dawlance dishwasher from National Electronics and had a great experience. The price quoted was exactly the final price — honest, respectful and professional dealing throughout.",
-    date: "Jul 2026",
-  },
-  {
-    name: "Umair Khan",
-    title: "Guided me to the right product",
-    quote:
-      "The sales team guided me very well, offered the right product for my budget, and responded on time. Highly recommended for anyone buying appliances.",
-    date: "Jul 2026",
-  },
-  {
-    name: "Irum Bukhari",
-    title: "This smart AC is a lifesaver",
-    quote:
-      "Brilliant service — the inverter AC they recommended keeps my bills low and my room freezing. Delivery and installation were both on schedule.",
-    date: "Jun 2026",
-  },
-  {
-    name: "Syed Shabir Hussain",
-    title: "Affordable prices, great staff",
-    quote:
-      "I really liked the way National Electronics dealt with us. We bought a Gree inverter AC and the price was genuinely affordable compared to the market.",
-    date: "Jun 2026",
-  },
-  {
-    name: "Ilyas Ahmed",
-    title: "Accurate information every time",
-    quote:
-      "Very helpful and well-mannered sales team. They provide accurate specs and honest comparisons instead of just pushing the expensive option.",
-    date: "May 2026",
-  },
-  {
-    name: "Faizan Malik",
-    title: "Smooth buying experience",
-    quote:
-      "From the first WhatsApp message to delivery at my doorstep in Lahore, everything was smooth. 80 years of business shows in how they operate.",
-    date: "May 2026",
   },
 ];
 

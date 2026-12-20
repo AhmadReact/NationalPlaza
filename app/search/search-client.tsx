@@ -7,6 +7,7 @@ import {
   useInfiniteStoreProducts,
 } from "@/components/infinite-products";
 import { ProductCardSkeleton } from "@/components/product-card";
+import { MetaTrack } from "@/components/meta-track";
 import { getFetchErrorMessage } from "@/lib/api/errorMessage";
 
 const PAGE_SIZE = 20;
@@ -35,6 +36,11 @@ export function SearchResults({ query }: { query: string }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10">
+      <MetaTrack
+        eventName="Search"
+        enabled={query.length > 0}
+        params={{ search_string: query }}
+      />
       <nav
         aria-label="Breadcrumb"
         className="flex items-center gap-2 text-xs text-slate-500"

@@ -14,6 +14,12 @@ import type {
 } from "@/app/store/customerAPI";
 import { toCatalogQueryString } from "@/lib/catalog-query";
 import { getServerApiOrigin } from "@/lib/api/serverOrigin";
+import {
+  normalizeReview,
+  type Review,
+  type StorefrontReview,
+  type StorefrontReviewFeed,
+} from "@/lib/reviews";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -87,6 +93,107 @@ export async function fetchProductReviewSummary(
     return null;
   }
 }
+
+async function mapPool<T, R>(
+  items: T[],
+  concurrency: number,
+  mapper: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+
+  async function worker() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await mapper(items[index]);
+    }
+  }
+
+  const workers = Array.from(
+    { length: Math.min(concurrency, items.length) },
+    () => worker(),
+  );
+  await Promise.all(workers);
+  return results;
+}
+
+async function fetchProductReviews(
+  productId: string,
+  limit = 10,
+): Promise<Review[]> {
+  try {
+    const json = await fetchJson<ApiListResponse<unknown>>(
+      `/products/${encodeURIComponent(productId)}/reviews?page=1&limit=${limit}&sort=newest`,
+      [`reviews:${productId}`],
+    );
+    return (json?.data ?? [])
+      .map((item) => normalizeReview(item))
+      .filter((item): item is Review => item !== null);
+  } catch {
+    return [];
+  }
+}
+
+/** Approved customer reviews from the catalog, newest first. */
+export const fetchStorefrontReviews = cache(
+  async (limit = 12): Promise<StorefrontReviewFeed> => {
+    try {
+      const products = await fetchAllActiveStoreProducts();
+      const summaries = await mapPool(products, 10, async (product) => ({
+        product,
+        summary: await fetchProductReviewSummary(product.id),
+      }));
+      const reviewed = summaries.filter(
+        (entry) => entry.summary && entry.summary.totalReviews > 0,
+      );
+
+      let totalReviews = 0;
+      let ratingSum = 0;
+      for (const entry of reviewed) {
+        const total = entry.summary?.totalReviews ?? 0;
+        const average = entry.summary?.averageRating ?? 0;
+        totalReviews += total;
+        ratingSum += average * total;
+      }
+
+      const lists = await mapPool(reviewed, 8, async ({ product }) => {
+        const reviews = await fetchProductReviews(product.id, Math.max(limit, 10));
+        const productImageUrl =
+          product.thumbnail?.url ?? product.images?.[0]?.url ?? null;
+        const productImageAlt =
+          product.thumbnail?.alt || product.images?.[0]?.alt || product.name;
+
+        return reviews.map(
+          (review): StorefrontReview => ({
+            ...review,
+            productName: product.name,
+            productSlug: product.slug,
+            productHref: `/products/${product.slug || product.id}`,
+            productImageUrl,
+            productImageAlt,
+          }),
+        );
+      });
+
+      const reviews = lists
+        .flat()
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        )
+        .slice(0, limit);
+
+      return {
+        reviews,
+        totalReviews,
+        averageRating: totalReviews > 0 ? ratingSum / totalReviews : 0,
+      };
+    } catch {
+      return { reviews: [], totalReviews: 0, averageRating: 0 };
+    }
+  },
+);
 
 export function isProductUuid(param: string): boolean {
   return UUID_RE.test(param);

@@ -47,6 +47,20 @@ export type ReviewSummary = {
   ratingCounts?: Record<string, number> | number[];
 };
 
+export type StorefrontReview = Review & {
+  productName: string;
+  productSlug: string;
+  productHref: string;
+  productImageUrl: string | null;
+  productImageAlt: string;
+};
+
+export type StorefrontReviewFeed = {
+  reviews: StorefrontReview[];
+  totalReviews: number;
+  averageRating: number;
+};
+
 export type ReviewSubmitIssue =
   | "already_reviewed"
   | "not_delivered"
