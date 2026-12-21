@@ -24,7 +24,7 @@ export async function GET() {
     "",
     `> ${SITE_DESCRIPTION}`,
     "",
-    "National Electronics is a home-appliance store at Thana Bazar, Arifwala, Pakistan. It sells air conditioners, refrigerators, air coolers, LED TVs, and other appliances, with paid delivery across Punjab.",
+    "National Electronics is a home-appliance store at Thana Bazar, Arifwala, Pakistan. It sells air conditioners, refrigerators, air coolers, LED TVs, and other appliances, with paid delivery across Punjab in 3–5 days.",
     "",
     "## Pages",
     `- [Home](${origin}/): store homepage`,

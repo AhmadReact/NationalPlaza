@@ -20,7 +20,7 @@ const faqs = [
     id: "delivery",
     question: "Do you deliver?",
     answer:
-      "Yes. We deliver across Punjab. Shipping is paid, and the charge is confirmed at checkout.",
+      "Yes. We deliver across Punjab, typically in 3–5 days. Shipping is paid, and the charge is confirmed at checkout.",
   },
   {
     id: "payment",
@@ -81,7 +81,7 @@ export default function FaqPage() {
         eyebrow="Help"
         updatedLabel={null}
         title="Frequently asked questions"
-        intro="Answers about delivery across Punjab, payment, exchanges, and tracking an order from National Electronics in Arifwala."
+        intro="Answers about delivery across Punjab in 3–5 days, payment, exchanges, and tracking an order from National Electronics in Arifwala."
         contactPrompt="Need a person?"
       >
         {faqs.map((item, index) => (

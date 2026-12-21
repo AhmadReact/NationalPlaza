@@ -18,7 +18,9 @@ export const ORDER_STATUSES: OrderStatus[] = [
 export const DEFAULT_SHIPPING_MESSAGE =
   "Our representative will tell you the shipping charges.";
 
-export const CHECKOUT_SHIPPING_HINT = "Shipping is calculated at checkout.";
+export const CHECKOUT_SHIPPING_HINT =
+  "Shipping is calculated at checkout. Delivery typically takes 3–5 days.";
+
 
 export const LIVE_RATES_CITY_HINT =
   "Enter a real Pakistan city name (for example Lahore or Karachi) so we can quote shipping.";

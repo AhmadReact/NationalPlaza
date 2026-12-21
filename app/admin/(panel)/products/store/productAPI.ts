@@ -69,6 +69,7 @@ export type Product = {
   sku: string;
   barcode: string | null;
   description: string | null;
+  tags?: string[];
   price: number;
   salePrice: number | null;
   costPrice: number | null;
@@ -105,6 +106,7 @@ export type CreateProductInput = {
   slug?: string;
   barcode?: string;
   description?: string;
+  tags?: string[];
   salePrice?: number;
   costPrice?: number;
   stock?: number;
@@ -126,6 +128,7 @@ export type UpdateProductInput = {
   slug?: string;
   barcode?: string | null;
   description?: string | null;
+  tags?: string[];
   salePrice?: number | null;
   costPrice?: number | null;
   stock?: number;

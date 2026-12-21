@@ -60,6 +60,7 @@ type ProductFormState = {
   slug: string;
   barcode: string;
   description: string;
+  tags: string;
   brandId: string;
   categoryId: string;
   price: string;
@@ -82,6 +83,7 @@ const emptyForm: ProductFormState = {
   slug: "",
   barcode: "",
   description: "",
+  tags: "",
   brandId: "",
   categoryId: "",
   price: "",
@@ -395,6 +397,7 @@ export default function AdminProductsPage() {
       slug: product.slug,
       barcode: product.barcode ?? "",
       description: product.description ?? "",
+      tags: (product.tags ?? []).join(", "),
       brandId: product.brandId,
       categoryId: product.categoryId,
       price: String(product.price),
@@ -589,6 +592,10 @@ export default function AdminProductsPage() {
       : undefined;
     const attributeValues = toAttributeWritePayload(form.attributeValues);
     const videoUrl = form.videoUrl.trim();
+    const tags = form.tags
+      .split(/[,\n]/)
+      .map((tag) => tag.trim())
+      .filter(Boolean);
 
     try {
       if (dialogMode === "create") {
@@ -601,6 +608,7 @@ export default function AdminProductsPage() {
           slug: form.slug.trim() || undefined,
           barcode: form.barcode.trim() || undefined,
           description: form.description.trim() || undefined,
+          tags,
           salePrice,
           costPrice,
           stock,
@@ -660,6 +668,7 @@ export default function AdminProductsPage() {
           slug: form.slug.trim() || undefined,
           barcode: form.barcode.trim() || null,
           description: form.description.trim() || null,
+          tags,
           salePrice: salePriceValue,
           costPrice: costPriceValue,
           stock,
@@ -1010,7 +1019,7 @@ export default function AdminProductsPage() {
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search name, slug, SKU, barcode…"
+              placeholder="Search name, slug, SKU, barcode, tags…"
               className="w-full rounded-xl border-2 border-brand-900/10 bg-white px-4 py-2.5 text-sm outline-none transition-colors placeholder:text-slate-400 focus:border-brand-600"
             />
             <button
@@ -1584,6 +1593,28 @@ export default function AdminProductsPage() {
                   className="w-full resize-y rounded-xl border-2 border-brand-900/10 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-600"
                   placeholder="Noise-cancelling over-ear headphones."
                 />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Tags
+                </span>
+                <textarea
+                  value={form.tags}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      tags: e.target.value,
+                    }))
+                  }
+                  rows={3}
+                  className="w-full resize-y rounded-xl border-2 border-brand-900/10 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-600"
+                  placeholder="43 inch LED TV, Xiaomi TV Pakistan, Xiaomi LED TV Arifwala"
+                />
+                <span className="mt-1 block text-xs text-slate-500">
+                  Comma-separated search keywords. Hidden from the product page.
+                  Used so shoppers can find this product by those phrases.
+                </span>
               </label>
 
               <label className="block">

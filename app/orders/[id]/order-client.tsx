@@ -23,6 +23,7 @@ import { OrderTrackingDetails } from "@/components/order-tracking";
 import { clientApiUrl } from "@/lib/api/clientBase";
 import { getFetchErrorMessage, isNotFoundError } from "@/lib/api/errorMessage";
 import { formatPrice } from "@/lib/data";
+import { DELIVERY_TYPICAL_COPY } from "@/lib/delivery";
 import { maskEmail, resolveOrderNotifyEmail } from "@/lib/email";
 import { META_PIXEL_CURRENCY, trackMetaEvent } from "@/lib/meta-pixel";
 import { readLastPlacedOrder } from "@/lib/order/lastOrder";
@@ -257,7 +258,8 @@ export default function OrderClient({ id }: { id: string }) {
               {placed && (
                 <div className="mb-4 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-center">
                   <p className="text-sm font-semibold text-emerald-800">
-                    Your order has been placed and we will confirm your order.
+                    Your order has been placed and we will confirm your order.{" "}
+                    {DELIVERY_TYPICAL_COPY}
                   </p>
                   <p className="mt-1 text-sm text-emerald-800">
                     Order number:{" "}
