@@ -38,6 +38,7 @@ import { MetaTrack } from "@/components/meta-track";
 import { clearGuestToken, getGuestToken } from "@/lib/cart/guestToken";
 import { saveLastPlacedOrder } from "@/lib/order/lastOrder";
 import { formatPrice } from "@/lib/data";
+import { DELIVERY_ETA_LABEL, DELIVERY_TYPICAL_COPY } from "@/lib/delivery";
 import { getFetchErrorMessage } from "@/lib/api/errorMessage";
 import { CHECKOUT_EMAIL_HELPER, isValidEmail } from "@/lib/email";
 import {
@@ -50,7 +51,6 @@ import { toast } from "@/lib/store/snackbarSlice";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import {
   checkoutShippingCopy,
-  formatDeliveryEta,
   isCheckoutShippingPending,
   LIVE_RATES_CARD_NOTE,
   LIVE_RATES_CITY_HINT,
@@ -852,7 +852,7 @@ export default function CheckoutPage() {
                   )}
                 </div>
                 <p className="mt-1 text-sm text-slate-500">
-                  We currently deliver within Punjab only.
+                  We currently deliver within Punjab only. {DELIVERY_TYPICAL_COPY}
                 </p>
 
                 {isAuthenticated ? (
@@ -1118,10 +1118,7 @@ export default function CheckoutPage() {
                 ) : null}
                 <ul className="mt-4 space-y-3">
                   {deliveryMethods.map((method) => {
-                    const eta = formatDeliveryEta(
-                      method.estimatedDaysMin,
-                      method.estimatedDaysMax,
-                    );
+                    const eta = DELIVERY_ETA_LABEL;
                     const live = methodQuotesLiveRates(method);
                     return (
                       <li key={method.id}>

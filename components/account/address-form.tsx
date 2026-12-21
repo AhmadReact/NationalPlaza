@@ -93,7 +93,8 @@ export function AddressForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <p className="text-xs text-slate-500">
-        We currently deliver within Punjab only. Shipping charges apply.
+        We currently deliver within Punjab only. Delivery typically takes 3–5
+        days. Shipping charges apply.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field

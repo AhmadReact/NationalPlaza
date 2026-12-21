@@ -16,6 +16,7 @@ import {
   type StoreProduct,
 } from "@/app/store/customerAPI";
 import { formatPrice } from "@/lib/data";
+import { DELIVERY_ETA_COPY, DELIVERY_ETA_LABEL } from "@/lib/delivery";
 import { playableEmbedUrl } from "@/lib/facebook-share-video";
 import { getDetailContent } from "@/lib/product-details";
 import { DetailTabs } from "@/components/detail-tabs";
@@ -278,7 +279,8 @@ export default async function ProductPage({ params }: PageProps) {
                     </span>
                     <span className="font-semibold text-emerald-700">In Stock</span>
                     <span className="text-slate-400">
-                      — {product.stock} available · ready to ship across Punjab
+                      — {product.stock} available · ships across Punjab in{" "}
+                      {DELIVERY_ETA_LABEL}
                     </span>
                   </>
                 ) : (
@@ -312,7 +314,7 @@ export default async function ProductPage({ params }: PageProps) {
 
             <ul className="mt-6 grid grid-cols-2 gap-3 text-xs">
               {[
-                "Delivery across Punjab",
+                DELIVERY_ETA_COPY,
                 "14-day exchange on unused items",
                 "Official brand warranty",
                 "Cash on delivery available",

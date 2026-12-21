@@ -60,8 +60,9 @@ export default function TermsOfServicePage() {
             may be cancelled.
           </li>
           <li>
-            We will deliver the product to your provided address within the
-            specified period. Unexpected circumstances can cause delays.
+            Delivery typically takes 3–5 days. We will deliver the product to
+            your provided address within that period. Unexpected circumstances
+            can cause delays.
           </li>
           <li>
             Delivery is not free. Shipping charges and estimated delivery

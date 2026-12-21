@@ -101,10 +101,12 @@ export function Header() {
     <header className="sticky top-0 z-50 flex max-h-dvh flex-col overflow-hidden shadow-lg shadow-brand-950/5 lg:max-h-none lg:overflow-visible">
       <div className="shrink-0 bg-brand-950 text-xs text-brand-100 sm:text-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2">
-          <p className="flex items-center gap-2">
-            <TruckIcon className="h-4 w-4 text-gold-400" />
-            <span className="hidden sm:inline">Delivery across Punjab · charges apply</span>
-            <span className="sm:hidden">Punjab delivery</span>
+          <p className="flex min-w-0 items-center gap-2">
+            <TruckIcon className="h-4 w-4 shrink-0 text-gold-400" />
+            <span className="hidden whitespace-nowrap sm:inline">
+              3–5 day Punjab delivery · charges apply
+            </span>
+            <span className="whitespace-nowrap sm:hidden">3–5 day delivery</span>
           </p>
           <div className="flex items-center gap-4">
             <div className="hidden md:block">
