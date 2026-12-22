@@ -106,17 +106,25 @@ export function Header() {
             <span className="hidden whitespace-nowrap sm:inline">
               3–5 day Punjab delivery · charges apply
             </span>
-            <span className="whitespace-nowrap sm:hidden">3–5 day delivery</span>
+            <span className="whitespace-nowrap sm:hidden">
+              3–5 day delivery
+            </span>
           </p>
           <div className="flex items-center gap-4">
             <div className="hidden md:block">
               <SocialLinks size="sm" />
             </div>
-            <a href="tel:+923344376840" className="flex items-center gap-1.5 transition-colors hover:text-gold-300">
+            <a
+              href="tel:+923344376840"
+              className="flex items-center gap-1.5 transition-colors hover:text-gold-300"
+            >
               <PhoneIcon className="h-3.5 w-3.5" />
               +92 334 4376840
             </a>
-            <a href="mailto:info@nationaleshop.com" className="hidden items-center gap-1.5 transition-colors hover:text-gold-300 md:flex">
+            <a
+              href="mailto:info@nationaleshop.com"
+              className="hidden items-center gap-1.5 transition-colors hover:text-gold-300 md:flex"
+            >
               <MailIcon className="h-3.5 w-3.5" />
               info@nationaleshop.com
             </a>
@@ -274,7 +282,7 @@ export function Header() {
             <li className="lg:ml-auto">
               <span className="hidden items-center gap-2 px-4 py-3 font-semibold text-gold-300 lg:flex">
                 <SparkIcon className="h-4 w-4" />
-                Summer Sale is Live
+                December Sale is Live
               </span>
             </li>
           </ul>
@@ -373,9 +381,7 @@ function AllCategoriesNavItem({
         }`}
       >
         All Categories
-        <ChevronIcon
-          className={`h-3.5 w-3.5 ${open ? "rotate-180" : ""}`}
-        />
+        <ChevronIcon className={`h-3.5 w-3.5 ${open ? "rotate-180" : ""}`} />
       </button>
 
       <div
@@ -420,7 +426,10 @@ function AllCategoriesNavItem({
                       <span className="block truncate lg:font-semibold">
                         {category.name}
                       </span>
-                      <span className="hidden text-[11px] text-slate-400 lg:block" aria-hidden="true">
+                      <span
+                        className="hidden text-[11px] text-slate-400 lg:block"
+                        aria-hidden="true"
+                      >
                         View collection
                       </span>
                     </span>
@@ -461,7 +470,7 @@ function SearchForm() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const defaultQuery =
-    pathname === "/search" ? searchParams.get("q")?.trim() ?? "" : "";
+    pathname === "/search" ? (searchParams.get("q")?.trim() ?? "") : "";
 
   return <SearchFormMarkup defaultQuery={defaultQuery} />;
 }
