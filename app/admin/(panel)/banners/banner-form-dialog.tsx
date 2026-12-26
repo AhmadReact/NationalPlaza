@@ -196,17 +196,18 @@ function HeroSizeGuide({
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
       <p className="font-semibold">
-        Any size works. The homepage always shows the whole picture and fills
-        the empty sides with a soft blur of the same banner.
+        Desktop slides fill a short full-width frame, so a file that is not{" "}
+        {formatBannerSize(HERO_DESKTOP_BANNER)} may be cropped. Mobile still
+        shows the whole picture.
       </p>
       <p className="mt-1 text-xs leading-relaxed">
-        For the sharpest result with no blurred sides, use these exact sizes:
+        For the sharpest result with nothing cut off, use these exact sizes:
       </p>
       <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
         <li>
           Desktop:{" "}
-          <strong>{formatBannerSize(HERO_DESKTOP_BANNER)} px</strong>. This is
-          the wide homepage slide.
+          <strong>{formatBannerSize(HERO_DESKTOP_BANNER)} px</strong>. This wide,
+          short slide stays fully visible when the homepage opens.
         </li>
         <li>
           Mobile:{" "}
@@ -707,7 +708,7 @@ export function BannerFormDialog({
                       alt=""
                       className={
                         form.placement === "HOME_HERO"
-                          ? "aspect-[1920/900] w-36 rounded-xl border border-slate-100 bg-black object-contain"
+                          ? "aspect-[1920/640] w-36 rounded-xl border border-slate-100 bg-black object-contain"
                           : "h-16 w-24 rounded-xl border border-slate-100 object-cover"
                       }
                     />

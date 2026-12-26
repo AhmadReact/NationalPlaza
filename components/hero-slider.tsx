@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { heroSlides } from "@/lib/data";
 import { ApplianceArt } from "./appliance-art";
 import {
@@ -12,40 +12,18 @@ import type { Banner } from "@/app/admin/(panel)/banners/store/bannerAPI";
 const AUTOPLAY_MS = 5000;
 
 /**
- * One frame for every slide: 1080×1350 on phones, 1920×900 from the sm breakpoint.
- * Width shrinks on a short window so the whole picture stays on screen.
+ * One full-width frame for every slide: 1080×1350 on phones, 1920×640 from the sm breakpoint.
+ * The shorter desktop frame keeps the whole slide on screen under the header.
  * Keep these ratios in sync with lib/hero-banner-spec.ts.
  */
 const heroFrameClass =
-  "relative mx-auto aspect-[1080/1350] w-[min(100%,calc((100svh-var(--site-header-height,9.625rem))*1080/1350))] overflow-hidden sm:aspect-[1920/900] sm:w-[min(100%,calc((100svh-var(--site-header-height,9.625rem))*1920/900))]";
+  "relative aspect-[1080/1350] w-full overflow-hidden sm:aspect-[1920/640]";
 
 const heroSkeletonClass = `${heroFrameClass} bg-zinc-950`;
 
 const heroImageClass = "absolute inset-0 h-full w-full object-contain object-center";
-
-function useSiteHeaderHeight() {
-  useLayoutEffect(() => {
-    const header = document.querySelector("header");
-    if (!header) return;
-
-    const apply = () => {
-      const height = Math.ceil(header.getBoundingClientRect().height);
-      document.documentElement.style.setProperty(
-        "--site-header-height",
-        `${height}px`,
-      );
-    };
-
-    apply();
-    const observer = new ResizeObserver(apply);
-    observer.observe(header);
-    window.addEventListener("resize", apply);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", apply);
-    };
-  }, []);
-}
+const heroDesktopImageClass =
+  "absolute inset-0 hidden h-full w-full object-cover object-center sm:block";
 
 export function HeroSlider({
   initialBanners = [],
@@ -56,7 +34,6 @@ export function HeroSlider({
   const banners = (data?.data ?? initialBanners).filter(
     (banner) => banner.imageUrl,
   );
-  useSiteHeaderHeight();
 
   if (isLoading && banners.length === 0) {
     return (
@@ -91,7 +68,7 @@ function HeroBannerImage({
       <img
         src={desktop}
         alt={alt}
-        className={heroImageClass}
+        className={`${heroImageClass} sm:object-cover`}
         fetchPriority={priority ? "high" : "auto"}
       />
     );
@@ -110,7 +87,7 @@ function HeroBannerImage({
       <img
         src={desktop}
         alt=""
-        className={`${heroImageClass} hidden sm:block`}
+        className={heroDesktopImageClass}
         fetchPriority={priority ? "high" : "auto"}
       />
     </>
