@@ -1,5 +1,5 @@
 /** Homepage hero frame. Upload these sizes so the picture fills the slider with nothing cut off. */
-export const HERO_DESKTOP_BANNER = { width: 1920, height: 900 } as const;
+export const HERO_DESKTOP_BANNER = { width: 1920, height: 640 } as const;
 export const HERO_MOBILE_BANNER = { width: 1080, height: 1350 } as const;
 
 export function formatBannerSize(size: { width: number; height: number }) {
