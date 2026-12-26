@@ -175,64 +175,22 @@ function CmsHeroSlider({ banners }: { banners: Banner[] }) {
       </div>
 
       {count > 1 ? (
-          <>
+        <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
+          {banners.map((banner, i) => (
             <button
+              key={banner.id}
               type="button"
-              onClick={() => handleNav(index - 1)}
-              aria-label="Previous slide"
-              className="absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur transition-colors hover:bg-white/25 sm:grid"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                className="h-5 w-5"
-              >
-                <path
-                  d="m15 18-6-6 6-6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNav(index + 1)}
-              aria-label="Next slide"
-              className="absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur transition-colors hover:bg-white/25 sm:grid"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                className="h-5 w-5"
-              >
-                <path
-                  d="m9 6 6 6-6 6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
-              {banners.map((banner, i) => (
-                <button
-                  key={banner.id}
-                  type="button"
-                  onClick={() => handleNav(i)}
-                  aria-label={`Go to slide ${i + 1}`}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    i === index
-                      ? "w-8 bg-gold-400"
-                      : "w-2 bg-white/40 hover:bg-white/70"
-                  }`}
-                />
-              ))}
-            </div>
-          </>
-        ) : null}
+              onClick={() => handleNav(i)}
+              aria-label={`Go to slide ${i + 1}`}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                i === index
+                  ? "w-8 bg-gold-400"
+                  : "w-2 bg-white/40 hover:bg-white/70"
+              }`}
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -334,43 +292,6 @@ function StaticHeroSlider() {
             </div>
           </article>
         ))}
-
-        <button
-          type="button"
-          onClick={() => handleNav(index - 1)}
-          aria-label="Previous slide"
-          className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur transition-colors hover:bg-white/25 sm:grid"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            className="h-5 w-5"
-          >
-            <path
-              d="m15 18-6-6 6-6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleNav(index + 1)}
-          aria-label="Next slide"
-          className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur transition-colors hover:bg-white/25 sm:grid"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            className="h-5 w-5"
-          >
-            <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
 
         <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2">
           {heroSlides.map((slide, i) => (
