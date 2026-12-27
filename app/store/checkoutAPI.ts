@@ -84,6 +84,11 @@ export type PlaceOrderResult = Omit<
   courier?: string | null;
   trackingNumber?: string | null;
   trackingUrl?: string | null;
+  packingVideoUrl?: string | null;
+  packedAt?: string | null;
+  packingNotes?: string | null;
+  hasPackingVideo?: boolean;
+  chargeableWeightKg?: number | null;
   createdAt: string;
   updatedAt: string;
 };

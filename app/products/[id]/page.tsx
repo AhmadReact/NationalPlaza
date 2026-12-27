@@ -17,6 +17,7 @@ import {
 } from "@/app/store/customerAPI";
 import { formatPrice } from "@/lib/data";
 import { DELIVERY_ETA_COPY, DELIVERY_ETA_LABEL } from "@/lib/delivery";
+import { productShippingCopy } from "@/lib/shipping";
 import { playableEmbedUrl } from "@/lib/facebook-share-video";
 import { getDetailContent } from "@/lib/product-details";
 import { DetailTabs } from "@/components/detail-tabs";
@@ -269,6 +270,9 @@ export default async function ProductPage({ params }: PageProps) {
                   Inquire For Price
                 </p>
               )}
+              <p className="mt-2 text-xs text-slate-500">
+                {productShippingCopy(product)}
+              </p>
 
               <div className="mt-3 flex items-center gap-2 text-sm">
                 {inStock ? (
@@ -279,7 +283,7 @@ export default async function ProductPage({ params }: PageProps) {
                     </span>
                     <span className="font-semibold text-emerald-700">In Stock</span>
                     <span className="text-slate-400">
-                      — {product.stock} available · ships across Punjab in{" "}
+                      — {product.stock} available · ships across Pakistan in{" "}
                       {DELIVERY_ETA_LABEL}
                     </span>
                   </>

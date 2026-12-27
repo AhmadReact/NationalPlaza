@@ -62,6 +62,17 @@ const rawBaseQuery = fetchBaseQuery({
   },
 });
 
+function requestMethod(args: string | FetchArgs): string {
+  if (typeof args === "string") return "GET";
+  return (args.method ?? "GET").toUpperCase();
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 /** Lazy import avoids a TDZ cycle: slice → thunk → cartAPI → this file. */
 async function dispatchCustomerLogout(dispatch: (action: unknown) => unknown) {
   const { customerLogout } = await import("@/app/store/customerAuthSlice");
@@ -88,11 +99,17 @@ export const baseQueryWithInterceptor: BaseQueryFn<
       ? state.customerAuth?.accessToken
       : state.auth?.accessToken;
 
-  const result = await rawBaseQuery(
-    withAuthHeader(args, token),
-    api,
-    extraOptions,
-  );
+  const authedArgs = withAuthHeader(args, token);
+  let result = await rawBaseQuery(authedArgs, api, extraOptions);
+
+  // Dashboard and catalog GETs can 500 while the API waits on a full DB pool.
+  if (result.error?.status === 500 && requestMethod(args) === "GET") {
+    for (const delayMs of [400, 900, 1600]) {
+      await sleep(delayMs);
+      result = await rawBaseQuery(authedArgs, api, extraOptions);
+      if (result.error?.status !== 500) break;
+    }
+  }
 
   if (result.error) {
     const status = result.error.status;

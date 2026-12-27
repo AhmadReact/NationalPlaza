@@ -35,8 +35,8 @@ export default function PrivacyPolicyPage() {
           <li>
             <p className="font-bold text-brand-950">Transactional information</p>
             <p className="mt-1">
-              Your purchases, order history, delivery details, and payment
-              records.
+              Your purchases, order history, delivery details, payment
+              records, and packing videos recorded when we prepare an order.
             </p>
           </li>
           <li>
@@ -53,6 +53,10 @@ export default function PrivacyPolicyPage() {
         <p>National Electronics uses your information for the following purposes:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>To process and fulfil your orders and provide customer support.</li>
+          <li>
+            To record a packing video of your order and show it to you as proof
+            of what was packed for delivery and cash on delivery.
+          </li>
           <li>
             To send you order updates, promotional offers, and newsletters with
             your consent.
@@ -72,7 +76,9 @@ export default function PrivacyPolicyPage() {
             <p className="font-bold text-brand-950">Service providers</p>
             <p className="mt-1">
               Third-party companies that help us process payments, ship orders,
-              and perform other business functions.
+              store packing videos, and perform other business functions. Packing
+              videos are shown to you on your order page and are not posted
+              publicly.
             </p>
           </li>
           <li>

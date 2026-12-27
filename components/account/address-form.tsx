@@ -5,11 +5,14 @@ import type {
   Address,
   CreateAddressInput,
 } from "@/app/store/accountAPI";
+import { ProvinceSelect } from "@/components/province-select";
+import { DELIVERY_COVERAGE_COPY } from "@/lib/delivery";
 import {
   CHECKOUT_PHONE_HELPER,
   CHECKOUT_PHONE_LABEL,
   isValidCheckoutPhone,
 } from "@/lib/phone";
+import { DEFAULT_PROVINCE, resolveProvince } from "@/lib/provinces";
 import { toast } from "@/lib/store/snackbarSlice";
 import { useAppDispatch } from "@/lib/store/hooks";
 
@@ -20,7 +23,7 @@ const emptyForm: CreateAddressInput = {
   line1: "",
   line2: "",
   city: "",
-  state: "Punjab",
+  state: DEFAULT_PROVINCE,
   postalCode: "",
   country: "PK",
   isDefault: false,
@@ -34,7 +37,7 @@ function fromAddress(address: Address): CreateAddressInput {
     line1: address.line1,
     line2: address.line2 ?? "",
     city: address.city,
-    state: "Punjab",
+    state: resolveProvince(address.state),
     postalCode: address.postalCode,
     country: address.country || "PK",
     isDefault: address.isDefault,
@@ -82,7 +85,7 @@ export function AddressForm({
         label: form.label?.trim() || undefined,
         phone: form.phone?.trim(),
         line2: form.line2?.trim() || undefined,
-        state: "Punjab",
+        state: resolveProvince(form.state),
         country: form.country?.trim() || "PK",
       });
     } catch {
@@ -93,8 +96,7 @@ export function AddressForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <p className="text-xs text-slate-500">
-        We currently deliver within Punjab only. Delivery typically takes 3–5
-        days. Shipping charges apply.
+        {DELIVERY_COVERAGE_COPY} Shipping charges apply.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field
@@ -144,12 +146,16 @@ export function AddressForm({
           value={form.city}
           onChange={(value) => setField("city", value)}
         />
-        <Field
-          label="State / province"
-          readOnly
-          value="Punjab"
-          onChange={() => undefined}
-        />
+        <label className="block">
+          <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+            State / province
+          </span>
+          <ProvinceSelect
+            required
+            value={form.state}
+            onChange={(value) => setField("state", value)}
+          />
+        </label>
         <Field
           label="Postal code"
           required

@@ -35,10 +35,12 @@ import { CheckoutOtpModal } from "@/components/checkout-otp-modal";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { MetaTrack } from "@/components/meta-track";
+import { ProvinceSelect } from "@/components/province-select";
 import { clearGuestToken, getGuestToken } from "@/lib/cart/guestToken";
 import { saveLastPlacedOrder } from "@/lib/order/lastOrder";
 import { formatPrice } from "@/lib/data";
-import { DELIVERY_ETA_LABEL, DELIVERY_TYPICAL_COPY } from "@/lib/delivery";
+import { DELIVERY_COVERAGE_COPY, DELIVERY_ETA_LABEL } from "@/lib/delivery";
+import { DEFAULT_PROVINCE, resolveProvince } from "@/lib/provinces";
 import { getFetchErrorMessage } from "@/lib/api/errorMessage";
 import { CHECKOUT_EMAIL_HELPER, isValidEmail } from "@/lib/email";
 import {
@@ -54,6 +56,7 @@ import {
   isCheckoutShippingPending,
   LIVE_RATES_CARD_NOTE,
   LIVE_RATES_CITY_HINT,
+  POSTEX_RATES_CARD_NOTE,
   methodQuotesLiveRates,
   PENDING_COURIER_CARD_NOTE,
   PENDING_COURIER_NOTE,
@@ -72,7 +75,7 @@ const emptyShipping: GuestCheckoutAddressInput = {
   postalCode: "",
   phone: "",
   line2: "",
-  state: "Punjab",
+  state: DEFAULT_PROVINCE,
   country: "PK",
 };
 
@@ -81,6 +84,7 @@ function isGuestAddressReady(address: GuestCheckoutAddressInput): boolean {
     address.fullName.trim().length >= 2 &&
       address.line1.trim().length >= 2 &&
       address.city.trim().length >= 2 &&
+      (address.state ?? "").trim().length >= 2 &&
       isValidCheckoutPhone(address.phone ?? ""),
   );
 }
@@ -199,7 +203,7 @@ export default function CheckoutPage() {
     city: "",
     postalCode: "",
     phone: "",
-    state: "Punjab",
+    state: DEFAULT_PROVINCE,
     country: "PK",
     isDefault: true,
   });
@@ -266,6 +270,7 @@ export default function CheckoutPage() {
     guestShipping.fullName.trim(),
     guestShipping.line1.trim(),
     guestShipping.city.trim(),
+    resolveProvince(guestShipping.state),
     guestShipping.postalCode.trim(),
     guestShipping.phone?.trim() ?? "",
     notes.trim(),
@@ -315,7 +320,7 @@ export default function CheckoutPage() {
             phone:
               guestShipping.phone?.trim() || guestPhone.trim() || undefined,
             line2: guestShipping.line2?.trim() || undefined,
-            state: "Punjab",
+            state: resolveProvince(guestShipping.state),
             country: guestShipping.country?.trim() || "PK",
           },
           billingSameAsShipping: true,
@@ -433,7 +438,7 @@ export default function CheckoutPage() {
       const result = await createAddress({
         ...addressForm,
         phone: addressForm.phone?.trim(),
-        state: "Punjab",
+        state: resolveProvince(addressForm.state),
       }).unwrap();
       dispatch(toast.success("Address saved"));
       setShippingAddressId(result.data.id);
@@ -505,7 +510,7 @@ export default function CheckoutPage() {
         postalCode: guestShipping.postalCode.trim(),
         phone: shippingPhone || undefined,
         line2: guestShipping.line2?.trim() || undefined,
-        state: "Punjab",
+        state: resolveProvince(guestShipping.state),
         country: guestShipping.country?.trim() || "PK",
       },
       billingSameAsShipping: true,
@@ -677,7 +682,9 @@ export default function CheckoutPage() {
         ? `Shipping (${preview.deliveryMethodName})`
         : "Shipping",
       value: pending ? "Pending" : formatPrice(preview.shippingAmount),
-      hint: pending ? checkoutShippingCopy(preview) : undefined,
+      hint: pending
+        ? checkoutShippingCopy(preview)
+        : preview.shippingMessage?.trim() || undefined,
       pending,
       shipping: true,
     });
@@ -852,7 +859,7 @@ export default function CheckoutPage() {
                   )}
                 </div>
                 <p className="mt-1 text-sm text-slate-500">
-                  We currently deliver within Punjab only. {DELIVERY_TYPICAL_COPY}
+                  {DELIVERY_COVERAGE_COPY}
                 </p>
 
                 {isAuthenticated ? (
@@ -960,6 +967,19 @@ export default function CheckoutPage() {
                             </FieldError>
                           </label>
                         ))}
+                        <label className="block">
+                          <FieldLabel required>State / province</FieldLabel>
+                          <ProvinceSelect
+                            required
+                            value={addressForm.state}
+                            onChange={(value) =>
+                              setAddressForm((prev) => ({
+                                ...prev,
+                                state: value,
+                              }))
+                            }
+                          />
+                        </label>
                         <button
                           type="submit"
                           disabled={creatingAddress}
@@ -979,19 +999,16 @@ export default function CheckoutPage() {
                         ["line1", "Address line 1", true],
                         ["line2", "Address line 2", false],
                         ["city", "City", true],
-                        ["state", "State / province", false],
+                        ["state", "State / province", true],
                         ["postalCode", "Postal code", false],
                         ["country", "Country (ISO)", false],
                       ] as const
                     ).map(([key, label, required]) => {
-                      const isLocked = key === "state";
-                      const value = isLocked
-                        ? "Punjab"
-                        : (guestShipping[key] ?? "");
+                      const value = guestShipping[key] ?? "";
                       const invalid =
                         key === "phone"
                           ? filledButInvalid(value, isValidCheckoutPhone)
-                          : required
+                          : required && key !== "state"
                             ? filledButTooShort(value)
                             : false;
                       const errorId = `guest-${key}-error`;
@@ -1002,73 +1019,81 @@ export default function CheckoutPage() {
                             ? "guest-city-hint"
                             : undefined;
                       return (
-                      <label
-                        key={key}
-                        className={`block ${key === "line1" || key === "line2" || key === "fullName" || key === "phone" ? "sm:col-span-2" : ""}`}
-                      >
-                        <FieldLabel required={required} optional={!required && !isLocked}>
-                          {label}
-                        </FieldLabel>
-                        <input
-                          required={required}
-                          readOnly={isLocked}
-                          minLength={required && key !== "phone" ? 2 : undefined}
-                          type={key === "phone" ? "tel" : "text"}
-                          inputMode={key === "phone" ? "tel" : undefined}
-                          autoComplete={key === "phone" ? "tel" : undefined}
-                          value={value}
-                          aria-invalid={invalid}
-                          aria-readonly={isLocked || undefined}
-                          aria-describedby={
-                            [invalid ? errorId : null, hintId]
-                              .filter(Boolean)
-                              .join(" ") || undefined
-                          }
-                          onChange={(e) => {
-                            if (isLocked) return;
-                            const next = e.target.value;
-                            if (key === "phone") {
-                              setGuestShipping((prev) => ({
-                                ...prev,
-                                phone: next,
-                              }));
-                              setGuestPhone((prev) =>
-                                !prev || prev === guestShipping.phone
-                                  ? next
-                                  : prev,
-                              );
-                              return;
-                            }
-                            setGuestShipping((prev) => ({
-                              ...prev,
-                              [key]: next,
-                            }));
-                          }}
-                          className={`mt-1 w-full rounded-xl border-2 px-3 py-2 text-sm outline-none aria-invalid:border-red-400 ${
-                            isLocked
-                              ? "cursor-default border-slate-200 bg-slate-100 text-slate-600"
-                              : "border-slate-200 bg-slate-50 focus:border-brand-600"
-                          }`}
-                        />
-                        {key === "phone" ? (
-                          <PhoneHint id="guest-phone-hint" />
-                        ) : null}
-                        {key === "city" && selectedQuotesLive ? (
-                          <span
-                            id="guest-city-hint"
-                            className="mt-1 block text-xs text-slate-500"
-                          >
-                            {LIVE_RATES_CITY_HINT}
-                          </span>
-                        ) : null}
-                        <FieldError id={errorId}>
-                          {key === "phone" && invalid
-                            ? "Use 03XXXXXXXXX, +92…, or 92…."
-                            : invalid
-                              ? "Enter at least 2 characters."
-                              : null}
-                        </FieldError>
-                      </label>
+                        <label
+                          key={key}
+                          className={`block ${key === "line1" || key === "line2" || key === "fullName" || key === "phone" ? "sm:col-span-2" : ""}`}
+                        >
+                          <FieldLabel required={required} optional={!required}>
+                            {label}
+                          </FieldLabel>
+                          {key === "state" ? (
+                            <ProvinceSelect
+                              required
+                              value={guestShipping.state}
+                              onChange={(next) =>
+                                setGuestShipping((prev) => ({
+                                  ...prev,
+                                  state: next,
+                                }))
+                              }
+                            />
+                          ) : (
+                            <input
+                              required={required}
+                              minLength={
+                                required && key !== "phone" ? 2 : undefined
+                              }
+                              type={key === "phone" ? "tel" : "text"}
+                              inputMode={key === "phone" ? "tel" : undefined}
+                              autoComplete={key === "phone" ? "tel" : undefined}
+                              value={value}
+                              aria-invalid={invalid}
+                              aria-describedby={
+                                [invalid ? errorId : null, hintId]
+                                  .filter(Boolean)
+                                  .join(" ") || undefined
+                              }
+                              onChange={(e) => {
+                                const next = e.target.value;
+                                if (key === "phone") {
+                                  setGuestShipping((prev) => ({
+                                    ...prev,
+                                    phone: next,
+                                  }));
+                                  setGuestPhone((prev) =>
+                                    !prev || prev === guestShipping.phone
+                                      ? next
+                                      : prev,
+                                  );
+                                  return;
+                                }
+                                setGuestShipping((prev) => ({
+                                  ...prev,
+                                  [key]: next,
+                                }));
+                              }}
+                              className="mt-1 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-brand-600 aria-invalid:border-red-400"
+                            />
+                          )}
+                          {key === "phone" ? (
+                            <PhoneHint id="guest-phone-hint" />
+                          ) : null}
+                          {key === "city" && selectedQuotesLive ? (
+                            <span
+                              id="guest-city-hint"
+                              className="mt-1 block text-xs text-slate-500"
+                            >
+                              {LIVE_RATES_CITY_HINT}
+                            </span>
+                          ) : null}
+                          <FieldError id={errorId}>
+                            {key === "phone" && invalid
+                              ? "Use 03XXXXXXXXX, +92…, or 92…."
+                              : invalid
+                                ? "Enter at least 2 characters."
+                                : null}
+                          </FieldError>
+                        </label>
                       );
                     })}
                   </div>
@@ -1147,9 +1172,11 @@ export default function CheckoutPage() {
                               </span>
                             ) : null}
                             <span className="mt-1 block text-xs text-slate-500">
-                              {live
-                                ? LIVE_RATES_CARD_NOTE
-                                : PENDING_COURIER_CARD_NOTE}
+                              {method.code === "POSTEX"
+                                ? POSTEX_RATES_CARD_NOTE
+                                : live
+                                  ? LIVE_RATES_CARD_NOTE
+                                  : PENDING_COURIER_CARD_NOTE}
                             </span>
                           </span>
                         </label>
@@ -1295,6 +1322,22 @@ export default function CheckoutPage() {
                           {row.hint ? (
                             <p className="mt-1 text-xs text-slate-500">
                               {row.hint}
+                            </p>
+                          ) : null}
+                          {row.shipping &&
+                          !row.pending &&
+                          preview.shippingBreakdown ? (
+                            <p className="mt-1 text-xs text-slate-500">
+                              Freight{" "}
+                              {formatPrice(
+                                preview.shippingBreakdown.shipmentCharges,
+                              )}
+                              {preview.shippingBreakdown.fuelSurchargeAmount > 0
+                                ? ` + fuel ${formatPrice(preview.shippingBreakdown.fuelSurchargeAmount)}`
+                                : ""}
+                              {preview.shippingBreakdown.gstAmount > 0
+                                ? ` + tax ${formatPrice(preview.shippingBreakdown.gstAmount)}`
+                                : ""}
                             </p>
                           ) : null}
                           {row.shipping && row.pending ? (

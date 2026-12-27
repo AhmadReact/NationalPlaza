@@ -60,6 +60,10 @@ export type StoreProduct = {
   thumbnail: StoreProductImage | null;
   specifications?: StoreProductSpecification[];
   video: ProductVideo | null;
+  weightGrams?: number | null;
+  lengthCm?: number | null;
+  widthCm?: number | null;
+  heightCm?: number | null;
   createdAt?: string;
   updatedAt?: string;
 };

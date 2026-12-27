@@ -104,7 +104,7 @@ export function Header() {
           <p className="flex min-w-0 items-center gap-2">
             <TruckIcon className="h-4 w-4 shrink-0 text-gold-400" />
             <span className="hidden whitespace-nowrap sm:inline">
-              3–5 day Punjab delivery · charges apply
+              3–5 day delivery across Pakistan · charges apply
             </span>
             <span className="whitespace-nowrap sm:hidden">
               3–5 day delivery

@@ -71,6 +71,9 @@ type ProductFormState = {
   isFeatured: boolean;
   status: ProductStatus;
   weightGrams: string;
+  lengthCm: string;
+  widthCm: string;
+  heightCm: string;
   videoUrl: string;
   images: File[];
   specs: SpecRow[];
@@ -94,6 +97,9 @@ const emptyForm: ProductFormState = {
   isFeatured: false,
   status: "ACTIVE",
   weightGrams: "",
+  lengthCm: "",
+  widthCm: "",
+  heightCm: "",
   videoUrl: "",
   images: [],
   specs: [],
@@ -409,6 +415,9 @@ export default function AdminProductsPage() {
       status: product.status || "ACTIVE",
       weightGrams:
         product.weightGrams != null ? String(product.weightGrams) : "",
+      lengthCm: product.lengthCm != null ? String(product.lengthCm) : "",
+      widthCm: product.widthCm != null ? String(product.widthCm) : "",
+      heightCm: product.heightCm != null ? String(product.heightCm) : "",
       videoUrl: product.video?.url ?? "",
       images: [],
       specs: [],
@@ -543,6 +552,26 @@ export default function AdminProductsPage() {
       }
     }
 
+    const dimensionFields = [
+      ["Length", form.lengthCm],
+      ["Width", form.widthCm],
+      ["Height", form.heightCm],
+    ] as const;
+    const filledDimensions = dimensionFields.filter(([, value]) =>
+      value.trim(),
+    );
+    if (filledDimensions.length > 0 && filledDimensions.length < 3) {
+      return "Enter length, width, and height together, or leave all three empty.";
+    }
+    for (const [label, value] of dimensionFields) {
+      const trimmed = value.trim();
+      if (!trimmed) continue;
+      const parsed = Number(trimmed);
+      if (!Number.isFinite(parsed) || parsed < 0.1 || parsed > 180) {
+        return `${label} must be between 0.1 and 180 cm. Use centimetres, not millimetres.`;
+      }
+    }
+
     if (form.images.length > MAX_UPLOAD_FILES) {
       return `You can upload at most ${MAX_UPLOAD_FILES} images at a time.`;
     }
@@ -590,6 +619,12 @@ export default function AdminProductsPage() {
     const weightGrams = weightGramsTrimmed
       ? Number(weightGramsTrimmed)
       : undefined;
+    const lengthCmTrimmed = form.lengthCm.trim();
+    const widthCmTrimmed = form.widthCm.trim();
+    const heightCmTrimmed = form.heightCm.trim();
+    const lengthCm = lengthCmTrimmed ? Number(lengthCmTrimmed) : undefined;
+    const widthCm = widthCmTrimmed ? Number(widthCmTrimmed) : undefined;
+    const heightCm = heightCmTrimmed ? Number(heightCmTrimmed) : undefined;
     const attributeValues = toAttributeWritePayload(form.attributeValues);
     const videoUrl = form.videoUrl.trim();
     const tags = form.tags
@@ -616,6 +651,9 @@ export default function AdminProductsPage() {
           isFeatured: form.isFeatured,
           status: form.status,
           weightGrams,
+          lengthCm,
+          widthCm,
+          heightCm,
           attributeValues,
           ...(videoUrl ? { videoUrl } : {}),
         }).unwrap();
@@ -676,6 +714,9 @@ export default function AdminProductsPage() {
           isFeatured: form.isFeatured,
           status: form.status,
           weightGrams: weightGramsTrimmed ? Number(weightGramsTrimmed) : null,
+          lengthCm: lengthCmTrimmed ? Number(lengthCmTrimmed) : null,
+          widthCm: widthCmTrimmed ? Number(widthCmTrimmed) : null,
+          heightCm: heightCmTrimmed ? Number(heightCmTrimmed) : null,
           attributeValues,
           videoUrl: videoUrl || null,
         }).unwrap();
@@ -1503,6 +1544,72 @@ export default function AdminProductsPage() {
                   <span className="mt-1 block text-xs text-slate-500">
                     Parcel weight for courier quotes. Optional — if omitted, the
                     backend uses 500 g.
+                  </span>
+                </label>
+
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Length (cm)
+                  </span>
+                  <input
+                    type="number"
+                    min="0.1"
+                    max="180"
+                    step="0.1"
+                    value={form.lengthCm}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        lengthCm: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border-2 border-brand-900/10 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-600"
+                    placeholder="40"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Width (cm)
+                  </span>
+                  <input
+                    type="number"
+                    min="0.1"
+                    max="180"
+                    step="0.1"
+                    value={form.widthCm}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        widthCm: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border-2 border-brand-900/10 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-600"
+                    placeholder="30"
+                  />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Height (cm)
+                  </span>
+                  <input
+                    type="number"
+                    min="0.1"
+                    max="180"
+                    step="0.1"
+                    value={form.heightCm}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        heightCm: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border-2 border-brand-900/10 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-600"
+                    placeholder="25"
+                  />
+                  <span className="mt-1 block text-xs text-slate-500">
+                    Packed carton in centimetres. A small item is about 15 × 10 ×
+                    8. Each side must be 180 cm or less. Leave all three empty
+                    if you do not know the carton.
                   </span>
                 </label>
 

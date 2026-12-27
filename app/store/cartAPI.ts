@@ -10,6 +10,10 @@ export type CartProduct = {
   salePrice: number | null;
   stock: number;
   status: "ACTIVE" | "INACTIVE";
+  weightGrams?: number | null;
+  lengthCm?: number | null;
+  widthCm?: number | null;
+  heightCm?: number | null;
 };
 
 export type CartItem = {

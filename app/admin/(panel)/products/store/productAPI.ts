@@ -88,6 +88,9 @@ export type Product = {
   video: ProductVideo | null;
   attributeValues?: ProductAttributeValue[];
   weightGrams?: number | null;
+  lengthCm?: number | null;
+  widthCm?: number | null;
+  heightCm?: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -114,6 +117,9 @@ export type CreateProductInput = {
   isFeatured?: boolean;
   status?: ProductStatus;
   weightGrams?: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
   attributeValues?: ProductAttributeWrite[];
   videoUrl?: string;
 };
@@ -136,6 +142,9 @@ export type UpdateProductInput = {
   isFeatured?: boolean;
   status?: ProductStatus;
   weightGrams?: number | null;
+  lengthCm?: number | null;
+  widthCm?: number | null;
+  heightCm?: number | null;
   attributeValues?: ProductAttributeWrite[];
   videoUrl?: string | null;
 };

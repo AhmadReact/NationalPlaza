@@ -7,7 +7,7 @@ import { Header } from "@/components/header";
 export const metadata: Metadata = {
   title: "Brands",
   description:
-    "Shop home appliances by brand at National Electronics in Arifwala, with paid delivery across Punjab.",
+    "Shop home appliances by brand at National Electronics in Arifwala, with paid delivery across Pakistan.",
   alternates: { canonical: "/brands" },
 };
 

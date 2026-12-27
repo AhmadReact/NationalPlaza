@@ -430,6 +430,11 @@ export default function OrderClient({ id }: { id: string }) {
                         : formatPrice(order.shippingAmount)}
                     </dd>
                   </div>
+                  {!shippingPending && order.shippingMessage ? (
+                    <p className="mt-1 text-xs text-slate-500">
+                      {order.shippingMessage}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex justify-between border-t border-slate-100 pt-3">
                   <dt className="font-bold text-brand-950">Total</dt>
@@ -472,6 +477,35 @@ export default function OrderClient({ id }: { id: string }) {
                 trackingNumber={order.trackingNumber}
                 trackingUrl={order.trackingUrl}
               />
+
+              {order.packingVideoUrl ? (
+                <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="font-bold text-brand-950">Packing video</p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    This is what we packed for your order. Watch it before
+                    accepting cash on delivery if anything looks different.
+                  </p>
+                  <video
+                    className="mt-3 w-full rounded-xl bg-black"
+                    controls
+                    playsInline
+                    preload="metadata"
+                    src={order.packingVideoUrl}
+                  >
+                    Your browser cannot play this packing video.
+                  </video>
+                  {order.packingNotes ? (
+                    <p className="mt-2 text-sm text-slate-600">
+                      {order.packingNotes}
+                    </p>
+                  ) : null}
+                </div>
+              ) : order.hasPackingVideo ? (
+                <p className="mt-8 text-sm text-slate-500">
+                  A packing video is on file. Refresh this page if it does not
+                  appear.
+                </p>
+              ) : null}
 
               <div className="mt-8 flex flex-wrap gap-3">
                 {canDownloadInvoice && (

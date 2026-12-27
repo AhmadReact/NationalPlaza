@@ -72,8 +72,8 @@ function amazeAx500(product: StoreProduct): ProductSearchContent {
     category: "Android TV Box",
     googleProductCategory: "Electronics > Video > Video Players & Recorders",
     metaDescription: price
-      ? `Dany Amaze AX-500 Android Box price in Pakistan is ${price} at National Electronics. 4K Android TV box with 5G Wi-Fi, in stock, Punjab delivery.`
-      : "Buy the Dany Amaze AX-500 4K Android TV box in Pakistan at National Electronics. 5G Wi-Fi, Google Play, in stock, with Punjab delivery.",
+      ? `Dany Amaze AX-500 Android Box price in Pakistan is ${price} at National Electronics. 4K Android TV box with 5G Wi-Fi, in stock, Pakistan delivery.`
+      : "Buy the Dany Amaze AX-500 4K Android TV box in Pakistan at National Electronics. 5G Wi-Fi, Google Play, in stock, with Pakistan delivery.",
     intro: [
       `${priceSentence} Plug this 4K Android TV box into the HDMI port of a normal LED or LCD television and the set can open YouTube, Netflix, Prime Video, and the rest of the Google Play Store.`,
       ...(stored.length > 0
@@ -81,15 +81,15 @@ function amazeAx500(product: StoreProduct): ProductSearchContent {
         : [
             "The Amaze AX-500 is a compact Android TV box with a quad-core processor, dual-band Wi-Fi, USB, and Bluetooth.",
           ]),
-      "Picture output is 4K Ultra HD (3840×2160) over HDMI 2.0. Inside is a quad-core ARM Cortex-A55 processor with Mali-450 graphics, running Android 15. It has dual-band Wi-Fi, including 5GHz, Bluetooth 4.0, optical audio, USB, and an SD card slot. The remote includes a voice assistant. Dany covers the AX-500 with a 1-year official warranty, and National Electronics ships it across Punjab in 3–5 days with cash on delivery.",
+      "Picture output is 4K Ultra HD (3840×2160) over HDMI 2.0. Inside is a quad-core ARM Cortex-A55 processor with Mali-450 graphics, running Android 15. It has dual-band Wi-Fi, including 5GHz, Bluetooth 4.0, optical audio, USB, and an SD card slot. The remote includes a voice assistant. Dany covers the AX-500 with a 1-year official warranty, and National Electronics ships it across Pakistan in 3–5 days with cash on delivery.",
     ],
     specs: AMAZE_AX_500_SPECS,
     faqs: [
       {
         question: "What is the Amaze AX-500 price in Pakistan?",
         answer: price
-          ? `National Electronics sells the Dany Amaze AX-500 Android Box for ${price}${wasPrice ? ` (regular price ${wasPrice})` : ""}. It is in stock for delivery across Punjab in 3–5 days, and you can pay cash on delivery.`
-          : "Ask National Electronics for the current Amaze AX-500 price in Pakistan. Delivery covers Punjab in 3–5 days, with cash on delivery.",
+          ? `National Electronics sells the Dany Amaze AX-500 Android Box for ${price}${wasPrice ? ` (regular price ${wasPrice})` : ""}. It is in stock for delivery across Pakistan in 3–5 days, and you can pay cash on delivery.`
+          : "Ask National Electronics for the current Amaze AX-500 price in Pakistan. Delivery covers Pakistan in 3–5 days, with cash on delivery.",
       },
       {
         question: "Does the Amaze AX-500 support 4K?",

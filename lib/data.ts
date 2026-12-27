@@ -114,7 +114,7 @@ export const heroSlides: HeroSlide[] = [
     title: "Refrigerators at",
     highlight: "Best Prices",
     subtitle:
-      "Dawlance, Haier, PEL & Homage inverter refrigerators — delivered across Punjab.",
+      "Dawlance, Haier, PEL & Homage inverter refrigerators — delivered across Pakistan.",
     cta: "Shop Refrigerators",
     href: "/categories/refrigerator",
     gradient: "from-emerald-950 via-emerald-900 to-emerald-700",

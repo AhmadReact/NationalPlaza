@@ -78,7 +78,7 @@ export default async function Home() {
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
               National Electronics in Arifwala has sold genuine air
               conditioners, refrigerators, air coolers, and LED TVs since 1946.
-              Delivery covers Punjab and typically takes 3–5 days. The shipping
+              Delivery covers Pakistan and typically takes 3–5 days. The shipping
               charge is confirmed at checkout, and you can pay by cash on
               delivery, card, or bank transfer.
             </p>

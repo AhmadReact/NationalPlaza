@@ -69,6 +69,9 @@ export function getCheckoutBlockers({
   if (guestShipping.city.trim().length < 2) {
     missing.push("City");
   }
+  if ((guestShipping.state ?? "").trim().length < 2) {
+    missing.push("State / province");
+  }
 
   const shippingPhone = guestShipping.phone?.trim() ?? "";
   if (
