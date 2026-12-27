@@ -60,6 +60,11 @@ export type Order = {
   courier?: string | null;
   trackingNumber?: string | null;
   trackingUrl?: string | null;
+  packingVideoUrl?: string | null;
+  packedAt?: string | null;
+  packingNotes?: string | null;
+  hasPackingVideo?: boolean;
+  chargeableWeightKg?: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -170,6 +175,25 @@ export const orderApi = createApi({
         { type: "Order", id: "LIST" },
       ],
     }),
+    uploadPackingVideo: builder.mutation<
+      ApiMutationResponse<Order>,
+      { id: string; video: File; notes?: string }
+    >({
+      query: ({ id, video, notes }) => {
+        const body = new FormData();
+        body.append("video", video);
+        if (notes?.trim()) body.append("notes", notes.trim());
+        return {
+          url: `/orders/${encodeURIComponent(id)}/packing-video`,
+          method: "POST",
+          body,
+        };
+      },
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: "Order", id },
+        { type: "Order", id: "LIST" },
+      ],
+    }),
   }),
 });
 
@@ -180,4 +204,5 @@ export const {
   useLazyGetOrderByIdQuery,
   useGetOrderStatusesQuery,
   useUpdateOrderStatusMutation,
+  useUploadPackingVideoMutation,
 } = orderApi;

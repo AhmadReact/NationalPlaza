@@ -12,6 +12,7 @@ import { selectCart, selectCartStatus } from "@/app/store/cartSlice";
 import { selectCustomerIsAuthenticated } from "@/app/store/customerAuthSlice";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { CHECKOUT_SHIPPING_HINT } from "@/lib/order/status";
+import { parcelShippingSummary } from "@/lib/shipping";
 import { useEffect } from "react";
 
 export function CartView() {
@@ -81,6 +82,9 @@ export function CartView() {
                   </Link>
                   <p className="mt-1 text-xs text-slate-400">
                     SKU: {item.product.sku}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {parcelShippingSummary(item.product)}
                   </p>
                   <p className="mt-2 text-sm font-bold text-brand-900">
                     {formatPrice(item.unitPrice)}

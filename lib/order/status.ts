@@ -19,7 +19,7 @@ export const DEFAULT_SHIPPING_MESSAGE =
   "Our representative will tell you the shipping charges.";
 
 export const CHECKOUT_SHIPPING_HINT =
-  "Shipping is calculated at checkout. Delivery typically takes 3–5 days.";
+  "Shipping is calculated at checkout from packed weight and carton size. Delivery typically takes 3–5 days.";
 
 
 export const LIVE_RATES_CITY_HINT =
@@ -31,6 +31,9 @@ export const PENDING_COURIER_NOTE =
 export const PENDING_COURIER_CARD_NOTE = "Typically cheaper. No live fee.";
 
 export const LIVE_RATES_CARD_NOTE = "Live shipping once city is set.";
+
+export const POSTEX_RATES_CARD_NOTE =
+  "Estimated from packed weight, carton size, and city.";
 
 export const CUSTOMER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING: "Pending",
@@ -80,6 +83,7 @@ export function pickDefaultDeliveryMethodId<
 >(methods: T[]): string {
   if (methods.length === 0) return "";
   const preferred =
+    methods.find((method) => method.code === "POSTEX") ??
     methods.find((method) => method.code === "A_TO_Z") ??
     methods.find((method) => !methodQuotesLiveRates(method));
   return (preferred ?? methods[0]).id;

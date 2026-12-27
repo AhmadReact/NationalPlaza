@@ -15,6 +15,7 @@ import {
   useGetOrdersQuery,
   useGetOrderStatusesQuery,
   useUpdateOrderStatusMutation,
+  useUploadPackingVideoMutation,
   type AddressSnapshot,
   type Order,
   type OrderStatus,
@@ -170,6 +171,10 @@ function AdminOrdersPageInner() {
 
   const [updateOrderStatus, { isLoading: isUpdatingStatus }] =
     useUpdateOrderStatusMutation();
+  const [uploadPackingVideo, { isLoading: isUploadingPackingVideo }] =
+    useUploadPackingVideoMutation();
+  const [packingVideoFile, setPackingVideoFile] = useState<File | null>(null);
+  const [packingNotesDraft, setPackingNotesDraft] = useState("");
 
   const orders = data?.data ?? [];
   const meta = data?.meta;
@@ -188,6 +193,8 @@ function AdminOrdersPageInner() {
       trackingNumber: next.trackingNumber ?? "",
       trackingUrl: next.trackingUrl ?? "",
     });
+    setPackingVideoFile(null);
+    setPackingNotesDraft(next.packingNotes ?? "");
   }, [selectedOrderId, detailData?.data?.id]);
 
   const nextStatuses = useMemo(() => {
@@ -346,8 +353,43 @@ function AdminOrdersPageInner() {
     void applyStatus(nextStatus);
   }
 
+  async function submitPackingVideo() {
+    if (!order) return;
+    if (!packingVideoFile) {
+      dispatch(toast.error("Choose a packing video first."));
+      return;
+    }
+    try {
+      const result = await uploadPackingVideo({
+        id: order.id,
+        video: packingVideoFile,
+        notes: packingNotesDraft,
+      }).unwrap();
+      setPackingVideoFile(null);
+      setPackingNotesDraft(result.data.packingNotes ?? packingNotesDraft);
+      dispatch(
+        toast.success(
+          result.message ||
+            "Packing video uploaded. The customer can watch it on the order page.",
+        ),
+      );
+    } catch (err) {
+      dispatch(
+        toast.error(getErrorMessage(err, "Failed to upload packing video.")),
+      );
+    }
+  }
+
   function submitShipped() {
     if (!order) return;
+    if (order.status !== "SHIPPED" && !order.hasPackingVideo) {
+      dispatch(
+        toast.error(
+          "Upload a packing video before marking this order as shipped.",
+        ),
+      );
+      return;
+    }
     const courier = shippingDraft.courier.trim();
     const trackingNumber = shippingDraft.trackingNumber.trim();
     const trackingUrl = shippingDraft.trackingUrl.trim();
@@ -776,6 +818,77 @@ function AdminOrdersPageInner() {
                     trackingUrl={order.trackingUrl}
                   />
 
+                  {order.chargeableWeightKg != null ? (
+                    <p className="text-sm text-slate-600">
+                      Chargeable weight: {order.chargeableWeightKg} kg
+                    </p>
+                  ) : null}
+
+                  {(order.status === "CONFIRMED" ||
+                    order.status === "SHIPPED") && (
+                    <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Packing video
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Record what you packed. The customer can watch this on
+                        the order page. A packing video is required before
+                        shipping.
+                      </p>
+                      {order.packingVideoUrl ? (
+                        <video
+                          className="mt-3 w-full rounded-xl bg-black"
+                          controls
+                          playsInline
+                          preload="metadata"
+                          src={order.packingVideoUrl}
+                        >
+                          Your browser cannot play this packing video.
+                        </video>
+                      ) : (
+                        <p className="mt-2 text-sm text-amber-800">
+                          No packing video uploaded yet.
+                        </p>
+                      )}
+                      <label className="mt-3 block">
+                        <span className="text-xs font-semibold text-slate-600">
+                          Video file
+                        </span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,video/quicktime"
+                          onChange={(e) =>
+                            setPackingVideoFile(e.target.files?.[0] ?? null)
+                          }
+                          className="mt-1 w-full text-sm"
+                        />
+                      </label>
+                      <label className="mt-3 block">
+                        <span className="text-xs font-semibold text-slate-600">
+                          Packing notes
+                        </span>
+                        <input
+                          value={packingNotesDraft}
+                          onChange={(e) => setPackingNotesDraft(e.target.value)}
+                          placeholder="Optional note for the customer"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-600"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={isUploadingPackingVideo}
+                        onClick={() => void submitPackingVideo()}
+                        className="mt-3 rounded-xl bg-brand-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                      >
+                        {isUploadingPackingVideo
+                          ? "Uploading…"
+                          : order.hasPackingVideo
+                            ? "Replace packing video"
+                            : "Upload packing video"}
+                      </button>
+                    </div>
+                  )}
+
                   {showConfirmShippingForm ? (
                     <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-4">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -913,9 +1026,18 @@ function AdminOrdersPageInner() {
                           />
                         </label>
                       </div>
+                      {order.status !== "SHIPPED" && !order.hasPackingVideo ? (
+                        <p className="mt-3 text-xs text-amber-800">
+                          Upload a packing video before marking this order as
+                          shipped.
+                        </p>
+                      ) : null}
                       <button
                         type="button"
-                        disabled={isUpdatingStatus}
+                        disabled={
+                          isUpdatingStatus ||
+                          (order.status !== "SHIPPED" && !order.hasPackingVideo)
+                        }
                         onClick={submitShipped}
                         className="mt-3 rounded-xl bg-brand-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                       >

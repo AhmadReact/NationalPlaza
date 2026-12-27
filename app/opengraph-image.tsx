@@ -49,7 +49,7 @@ export default async function Image() {
               color: "rgba(255,255,255,0.78)",
             }}
           >
-            Official warranty · Delivery across Punjab · Cash on delivery
+            Official warranty · Delivery across Pakistan · Cash on delivery
           </div>
         </div>
       </div>

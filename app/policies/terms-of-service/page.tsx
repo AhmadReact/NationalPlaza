@@ -56,8 +56,9 @@ export default function TermsOfServicePage() {
       <PolicyCard id="shipping" number="04" title="Shipping and Delivery">
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            We currently deliver within Punjab only. Orders outside Punjab
-            may be cancelled.
+            We deliver across Pakistan, including Punjab, Sindh, Khyber
+            Pakhtunkhwa, Balochistan, Islamabad, Gilgit-Baltistan, and Azad
+            Jammu and Kashmir.
           </li>
           <li>
             Delivery typically takes 3–5 days. We will deliver the product to
